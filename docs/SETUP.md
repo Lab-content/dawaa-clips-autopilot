@@ -55,7 +55,7 @@ Optional:
 | Name | Why |
 |---|---|
 | `GROQ_API_KEY` | https://console.groq.com/keys. Writes down an hour of sound in about a minute instead of an hour. The sound is then sent to Groq |
-| `YT_COOKIES` | only if YouTube refuses downloads. Cookies of a **spare** Google account, never your main one: YouTube can block an account used this way |
+| `YT_COOKIES` | YouTube refuses downloads from GitHub without it (tested on 30 December 2026). The simple way is to upload the file in the app instead. Cookies of a **spare** Google account, never your main one: YouTube can block an account used this way |
 
 Then, in the app: *Settings → Check Instagram and Facebook*.
 
