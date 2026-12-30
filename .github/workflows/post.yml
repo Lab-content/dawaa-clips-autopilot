@@ -1,0 +1,42 @@
+# Puts one clip online. The web app says which one and when; Notion's switches (Live, Pause) are checked again here.
+name: post
+on:
+  workflow_dispatch:
+    inputs:
+      clip: { type: string, default: '' }
+      slot: { type: string, default: '' }
+      facebook: { description: 'clip to send to the Page again', type: string, default: '' }
+      recover: { description: 'true = settle an interrupted post', type: string, default: '' }
+      check: { description: 'true = only check the Meta token and accounts', type: string, default: '' }
+permissions: { contents: read }
+concurrency: { group: post, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+      NOTION_PAGE: '${{ secrets.NOTION_PAGE }}'
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      META_PAGE_TOKEN: '${{ secrets.META_PAGE_TOKEN }}'
+      IG_USER_ID: '${{ secrets.IG_USER_ID }}'
+      FB_PAGE_ID: '${{ secrets.FB_PAGE_ID }}'
+      META_GRAPH_VERSION: '${{ vars.META_GRAPH_VERSION }}'
+      CLIP: '${{ inputs.clip }}'
+      SLOT: '${{ inputs.slot }}'
+      FACEBOOK: '${{ inputs.facebook }}'
+      RECOVER: '${{ inputs.recover }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+      - run: pip install -q -r pipeline/requirements.txt
+      - run: |
+          if [ -n "$CLIP" ] && [ -n "$SLOT" ]; then python -m pipeline.post --clip "$CLIP" --slot "$SLOT"
+          elif [ -n "$FACEBOOK" ]; then python -m pipeline.post --facebook "$FACEBOOK"
+          elif [ "$RECOVER" = true ]; then python -m pipeline.post --recover
+          else python -m pipeline.post --check; fi

@@ -1,0 +1,22 @@
+{
+  "Sources": {
+    "Name": "title", "Link": "url", "Status": ["New", "Preparing", "Ready", "Editing", "Done", "Failed", "Archived"],
+    "Mode": ["Best parts", "Full audio"], "Seconds": "number", "Clips": "number", "Picture": ["Auto", "Original video", "New visuals"], "Notes": "rich_text",
+    "Creator": "rich_text", "Length": "number", "Language": "rich_text", "Error": "rich_text", "Tries": "number",
+    "File": "rich_text", "Media": "rich_text", "Words": "rich_text", "Has picture": "checkbox", "Claim": "rich_text", "Claimed until": "date"
+  },
+  "Clips": {
+    "Name": "title", "Status": ["To render", "Rendering", "To approve", "Queued", "Publishing", "Published", "To redo", "Redoing", "Failed", "Removed"], "Source": "relation:Sources",
+    "Caption": "rich_text", "Hashtags": "rich_text", "Parts": "rich_text", "Length": "number", "Fix notes": "rich_text", "Slot": "rich_text", "Priority": "number",
+    "Post link": "url", "Published at": "date", "Views": "number", "Reach": "number", "Likes": "number", "Shares": "number", "Saves": "number", "Kept %": "number",
+    "Error": "rich_text", "Tries": "number", "Video": "rich_text", "Cover": "rich_text", "Project": "rich_text", "Container": "rich_text", "Instagram id": "rich_text",
+    "Facebook id": "rich_text", "Claim": "rich_text", "Claimed until": "date"
+  },
+  "System": {
+    "Name": "title", "Kind": ["Setting", "Alert", "Device", "Info"], "Text": "rich_text", "Level": ["ok", "info", "warn", "error"], "Link": "url", "Sent": "checkbox"
+  },
+  "defaults": {
+    "live": false, "paused": false, "approve": false, "facebook": true, "trial": false, "credit": true, "slots": ["12:00", "20:00"], "min_gap_minutes": 60, "catchup_hours": 3,
+    "hashtags": "", "mode": "Best parts", "seconds": 45, "clips": 3, "picture": "Auto"
+  }
+}

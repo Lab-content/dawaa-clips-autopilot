@@ -1,0 +1,11 @@
+import type { Config, Row } from "@/lib/notion";
+export type { Config, Row };
+export type Data = { now: string; missing: string[]; error: string; config: Config; sources: Row[]; clips: Row[]; alerts: Row[]; plan: { slot: string; id: string | null }[]; meta: { at: string; tests: [string, boolean, string][] } | null;
+  clock: string | null; editor: string | null; phones: number; push: string; tick: string; engine: string; notion: string };
+export type Act = (type: string, body?: Record<string, unknown>, done?: string) => Promise<Record<string, unknown> | null>;
+export type P = { d: Data; act: Act; show: (id: string) => void; go: (t: string) => void; say: (t: string) => void };
+export const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "");
+export const slotName = (s: string) => when(s + ":00Z").replace(/ [A-Z][a-z]{2},? (?=\d\d:)/, ", ");
+export const nb = (n?: number | null) => (n === null || n === undefined ? "–" : n.toLocaleString("en-GB"));
+export const long = (s?: number | null) => { if (!s) return ""; const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : m ? `${m} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`; };
+export const tone = (s: string) => (s === "Failed" ? "bad" : ["Published", "Done", "Queued"].includes(s) ? "ok" : ["To approve", "Publishing"].includes(s) ? "acc" : "");

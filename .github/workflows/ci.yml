@@ -1,0 +1,33 @@
+# Tests on each push: units, build of the web app, and the whole path with fake services. No secret is used.
+name: ci
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  units:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -q -r pipeline/requirements.txt yt-dlp && python -m unittest discover tests && node --test studio/plan.test.mjs
+      - run: cd web && npm ci --no-audit --no-fund --silent && npm test && npx tsc --noEmit
+  path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+      - run: pip install -q -r pipeline/requirements.txt yt-dlp && cd studio && npm i --no-audit --no-fund --silent && npx playwright install --with-deps chromium-headless-shell >/dev/null
+      - run: cd web && npm ci --no-audit --no-fund --silent && npx next build
+      - run: node tests/flow.mjs

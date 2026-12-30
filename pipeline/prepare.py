@@ -1,0 +1,196 @@
+"""New source -> file in Drive + every word with its time. The original sound is never changed here.
+
+  python -m pipeline.prepare               every source that waits
+  python -m pipeline.prepare --sites       which sites accept a download from this machine (fixed public examples)
+"""
+import argparse
+import base64
+import glob
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+
+import requests
+
+from .check import probe, sh
+from .ctx import Ctx, clean, run_main
+from .notion import at
+
+MAX_HOURS = 4
+SITES = {"YouTube": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "TikTok": "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+         "Direct file": "https://download.samplelib.com/mp4/sample-5s.mp4"}
+
+
+class Refused(RuntimeError):
+    """Nothing to gain from trying again: the owner has to do something."""
+
+
+def download(url, folder, only_info=False):
+    """-> (path, details). Any public page yt-dlp knows (YouTube, Instagram, TikTok, Facebook...) or a direct file."""
+    import yt_dlp
+    if not re.match(r"https?://", url or ""):
+        raise Refused("this is not a web address")
+    o = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": 3, "socket_timeout": 30, "outtmpl": os.path.join(folder, "in.%(ext)s"), "merge_output_format": "mp4",
+         "logger": Quiet()}
+    if os.environ.get("YT_COOKIES"):
+        o["cookiefile"] = os.path.join(folder, "cookies.txt")
+        raw = os.environ["YT_COOKIES"]
+        with open(o["cookiefile"], "w") as f:
+            f.write(raw if "\t" in raw else base64.b64decode(raw).decode())
+    try:
+        import deno
+        o["js_runtimes"] = {"deno": {"path": deno.find_deno_bin()}}  # YouTube asks for a JavaScript engine
+    except Exception:  # noqa: BLE001, S110
+        pass
+    try:
+        with yt_dlp.YoutubeDL(o) as y:
+            d = y.extract_info(url, download=False)
+        if d.get("entries") is not None:
+            d = next((e for e in d["entries"] if e), None)
+            if not d:
+                raise Refused("there is no video at this address")
+        if (d.get("duration") or 0) > MAX_HOURS * 3600:
+            raise Refused(f"longer than {MAX_HOURS} hours")
+        if only_info:
+            return None, d
+        h = 1080 if (d.get("duration") or 0) <= 1200 else 720  # a long source stays light
+        o["format"] = f"bv*[height<=?{h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=?{h}]+ba/b[height<=?{h}]/b/ba"
+        with yt_dlp.YoutubeDL(o) as y:
+            y.process_ie_result(d, download=True)
+    except yt_dlp.utils.DownloadError as e:
+        t = re.sub(r"\x1b\[[\d;]*m", "", str(e))
+        if re.search(r"not a bot|sign in|log ?in|cookies|403|429|rate.?limit|blocked|private|unavailable|removed|empty media", t, re.I):
+            raise Refused("the site refused the download. Save the video on your device and use Upload. Detail: " + clean(t)[:200]) from None
+        raise RuntimeError(t[:300]) from None
+    got = [f for f in glob.glob(os.path.join(folder, "in.*")) if not f.endswith((".part", ".ytdl"))]
+    if not got:
+        raise RuntimeError("the download gave no file")
+    return max(got, key=os.path.getsize), d
+
+
+class Quiet:
+    def debug(self, *_): pass
+    info = warning = error = debug
+
+
+def normalize(path, folder):
+    """One simple format for the editor. Sound is copied as it is when it already is AAC. -> (path, seconds, has picture)"""
+    p = probe(path)
+    a = next((s for s in p["streams"] if s["codec_type"] == "audio"), None)
+    v = next((s for s in p["streams"] if s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")), None)
+    if not a:
+        raise Refused("there is no sound in this file")
+    out = os.path.join(folder, "media.mp4" if v else "media.m4a")
+    cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-map", f"0:{a['index']}"] + (["-c:a", "copy"] if a["codec_name"] == "aac" else ["-c:a", "aac", "-b:a", "256k"])
+    if v:
+        cmd += ["-map", f"0:{v['index']}"] + (["-c:v", "copy"] if v["codec_name"] == "h264" and v.get("pix_fmt") == "yuv420p" else
+                                              ["-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p"])
+    sh([*cmd, "-movflags", "+faststart", out])
+    return out, float(probe(out)["format"]["duration"]), bool(v)
+
+
+def words_of(path, seconds, folder):
+    """-> (language, [[start, end, word], ...]). Groq if its key is there (an hour in about a minute), else Whisper on this machine."""
+    if os.environ.get("GROQ_API_KEY"):
+        try:
+            return groq(path, seconds, folder)
+        except Exception as e:  # noqa: BLE001
+            print(f"groq did not work ({type(e).__name__}), transcribing here")
+    from faster_whisper import WhisperModel
+    wav = os.path.join(folder, "a.wav")
+    sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", wav])
+    model = os.environ.get("WHISPER_MODEL") or ("large-v3" if seconds <= 1200 else "large-v3-turbo")  # the best one, or the fast one for a long source
+    segs, info = WhisperModel(model, device="cpu", compute_type="int8").transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=5)
+    return info.language, [[round(w.start, 2), round(w.end, 2), w.word.strip()] for s in segs for w in s.words if w.word.strip()]
+
+
+def groq(path, seconds, folder, step=1200):
+    lang, words = "", []
+    for k in range(int(seconds // step) + 1):
+        f = os.path.join(folder, f"g{k}.mp3")
+        sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", str(k * step), "-t", str(step), "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", f])
+        if os.path.getsize(f) < 2000:
+            continue
+        with open(f, "rb") as h:
+            r = requests.post(at("https://api.groq.com/openai/v1/audio/transcriptions"), headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}, timeout=600, files={"file": h},
+                              data={"model": "whisper-large-v3", "response_format": "verbose_json", "timestamp_granularities[]": "word"})
+        r.raise_for_status()
+        j = r.json()
+        lang = lang or j.get("language", "")
+        words += [[round(w["start"] + k * step, 2), round(w["end"] + k * step, 2), w["word"].strip()] for w in j.get("words", []) if w["word"].strip()]
+    return lang, words
+
+
+def readable(words, gap=.7, most=14):
+    """[00:12] lines for a person, cut where the voice pauses."""
+    out, line = [], []
+    for i, w in enumerate(words):
+        line.append(w)
+        if i + 1 == len(words) or words[i + 1][0] - w[1] > gap or (len(line) >= most and re.search(r"[.!?؟،,…]$", w[2])) or len(line) >= most * 2:
+            m, s = divmod(int(line[0][0]), 60)
+            out.append(f"[{m:02d}:{s:02d}] " + " ".join(x[2] for x in line))
+            line = []
+    groups = [out[i:i + 12] for i in range(0, len(out), 12)]
+    return "\n\n".join("\n".join(g) for g in groups)
+
+
+def one(c, r):
+    with tempfile.TemporaryDirectory() as w:
+        if r["File"]:
+            path, d = c.drive.download(r["File"], os.path.join(w, "in")), {}
+        else:
+            path, d = download(r["Link"], w)
+        media, seconds, picture = normalize(path, w)
+        lang, words = words_of(media, seconds, w)
+        if not words and seconds > 900:
+            raise Refused("no speech was found in this file")
+        folder = c.dir(f"sources/{r['id']}")
+        with open(os.path.join(w, "words.json"), "w", encoding="utf8") as f:
+            json.dump({"language": lang, "seconds": round(seconds, 2), "words": words}, f, ensure_ascii=False)
+        ids = [c.drive.upload(media, folder, mime="video/mp4" if picture else "audio/mp4"), c.drive.upload(os.path.join(w, "words.json"), folder, mime="application/json")]
+        c.notion.write_body(r["id"], "Transcript", readable(words) or "No speech.")
+        name = r["Name"] if r["Name"] and r["Name"] != r["Link"] else (d.get("title") or d.get("description") or r["Link"] or "Source")[:120]
+        c.notion.update("Sources", r["id"], {"Name": name, "Status": "Ready", "Media": ids[0], "Words": ids[1], "Has picture": picture, "Length": round(seconds), "Language": lang, "Error": "",
+                                             "Creator": r["Creator"] or d.get("uploader_id") or d.get("channel") or d.get("uploader") or ""})
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--sites", action="store_true")
+    a = a.parse_args()
+    if a.sites:
+        for name, url in SITES.items():
+            t = time.time()
+            with tempfile.TemporaryDirectory() as w:
+                try:
+                    f, _ = download(url, w)
+                    print(f"{name}: ok, {os.path.getsize(f) / 1e6:.1f} MB in {time.time() - t:.0f} s")
+                except Exception as e:  # noqa: BLE001
+                    print(f"{name}: no, {clean(e)[:300]}")
+        return 0
+    c, n = Ctx(), {"ready": 0, "failed": 0}
+    # only one of these runs exists at a time, so a source still "Preparing" was left by a run that died
+    todo = [r for r in c.notion.query("Sources") if r["Status"] in ("", "New", "Preparing") and (r["Link"] or r["File"])]
+    for r in sorted(todo, key=lambda r: r["created"]):
+        tries = (r["Tries"] or 0) + 1
+        try:
+            if tries > 3:
+                raise Refused(r["Error"] or "it stopped three times without an answer")
+            c.notion.update("Sources", r["id"], {"Status": "Preparing", "Tries": tries})
+            one(c, r)
+            n["ready"] += 1
+        except Exception as e:  # noqa: BLE001  one bad link must not stop the others
+            last = isinstance(e, Refused) or tries >= 3
+            c.notion.update("Sources", r["id"], {"Status": "Failed" if last else "New", "Error": clean(e)[:500]})
+            if last:
+                n["failed"] += 1
+                c.alert("A link could not be used", f"{r['Name'] or r['Link']}: {e}", "error", r["Link"])
+    print(f"prepare: {n['ready']} ready, {n['failed']} failed, {len(todo) - n['ready'] - n['failed']} to try again")
+    return 0
+
+
+if __name__ == "__main__":
+    run_main("prepare", main)

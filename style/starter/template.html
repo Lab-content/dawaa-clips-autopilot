@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8">
+<!-- Starter look, neutral on purpose: replace it with the real branding. The rules of a template are in style/STYLE.md. -->
+<style>
+@font-face { font-family: Readex; src: url(../fonts/readex-pro-arabic-wght-normal.woff2); font-weight: 160 700; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-ext-wght-normal.woff2); font-weight: 160 700; unicode-range: U+0100-02BA, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-wght-normal.woff2); font-weight: 160 700; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-200B, U+2010-206F, U+20AC, U+2122; }
+:root { --back: #f3f1ec; --ink: #17201c; --quiet: #8b918c; --accent: #0e6b52; }
+* { box-sizing: border-box; margin: 0; } body { width: 1080px; height: 1920px; overflow: hidden; background: var(--back); color: var(--ink); font-family: Readex, sans-serif; }
+/* Instagram covers the top 220 px, the bottom 420 px and 120 px on the right with its buttons: text stays out of them */
+#title { position: absolute; left: 80px; right: 140px; top: 230px; font-size: 62px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+#card { position: absolute; left: 60px; right: 60px; top: 470px; height: 640px; border-radius: 28px; overflow: hidden; background: #000; } #card img { width: 100%; height: 100%; object-fit: cover; }
+#say { position: absolute; left: 80px; right: 140px; top: 1160px; height: 330px; display: grid; align-content: center; font-size: 72px; font-weight: 600; line-height: 1.35; }
+#say span { color: var(--quiet); } #say span.on { color: var(--ink); } #say span.now { color: var(--accent); }
+.audio #say { top: 560px; height: 900px; font-size: 104px; } .audio #card { display: none; } .tall #card { left: 190px; right: 190px; top: 440px; height: 800px; } .tall #say { top: 1260px; height: 240px; font-size: 62px; }
+#bar { position: absolute; left: 80px; right: 140px; top: 1510px; height: 6px; border-radius: 3px; background: #17201c1f; } #bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+[dir=rtl] #title, [dir=rtl] #say { text-align: right; }
+</style>
+<h1 id="title" dir="auto"></h1><div id="card"><img id="source" alt=""></div><p id="say"></p><div id="bar"><i></i></div>
+<script>
+let D, now = -1; const $ = (q) => document.querySelector(q);
+window.setup = async (d) => { D = d; document.body.dir = d.rtl ? "rtl" : "ltr"; if (!d.picture) document.body.classList.add("audio"); $("#title").textContent = d.title || ""; };
+window.draw = (t) => {
+  const im = $("#source"); if (D.picture && im.naturalHeight > im.naturalWidth) document.body.classList.add("tall");
+  const k = D.lines.findIndex((l) => t >= l.from && t < l.to);
+  if (k !== now) { now = k; $("#say").innerHTML = ""; if (k >= 0) { const box = document.createElement("div"); D.lines[k].words.forEach((w) => { const s = document.createElement("span"); s.textContent = w.text; box.append(s, " "); }); $("#say").append(box); } }
+  if (k >= 0) document.querySelectorAll("#say span").forEach((s, i) => { const w = D.lines[k].words[i]; s.className = t >= w.to ? "on" : t >= w.from ? "now" : ""; });
+  $("#bar i").style.width = Math.min(100, t / D.seconds * 100) + "%";
+};
+</script>
