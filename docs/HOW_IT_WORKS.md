@@ -1,6 +1,6 @@
 # How it works
 
-1. **Add.** Links or a file in the web app, or a line in Notion's *Sources* base. For each one: best parts or full audio, seconds, how many videos, original picture or new visuals, notes.
+1. **Add.** Links or a file in the web app, a link sent in the chat of the montage session, or a line in Notion's *Sources* base. For each one: best parts or full audio, seconds, how many videos, original picture or new visuals, notes.
 2. **Prepare** (GitHub). Downloads it, keeps the sound as it is, writes down every word with its time.
 3. **Edit** (Claude Code session). Reads all the words, chooses the parts, writes the edit projects in the repository's style, looks at pictures of them, delivers.
 4. **Render** (GitHub, one machine per clip). Full quality, sound levelled to -14 LUFS, technical checks.

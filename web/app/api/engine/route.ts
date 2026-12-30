@@ -5,6 +5,7 @@ import { hasKey } from "@/lib/auth";
 import { api, dir, readText, writeText } from "@/lib/drive";
 import { running, start } from "@/lib/github";
 import { alert, configOf, create, get, parse, put, query, update, type Base, type Row } from "@/lib/notion";
+import { addLinks } from "@/lib/sources";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -21,6 +22,11 @@ async function mine(b: Body): Promise<Row> {
 }
 
 const DO: Record<string, (b: Body) => Promise<object>> = {
+  /** Links the owner sent in the editor's chat. What was not said follows Settings. */
+  async add(b) {
+    const cfg = configOf(await query("System", { Kind: ["Setting"] }));
+    return addLinks(String(b.links ?? ""), { mode: b.mode ?? cfg.mode, seconds: b.seconds ?? cfg.seconds, clips: b.clips ?? cfg.clips, picture: b.picture ?? cfg.picture, notes: b.notes });
+  },
   async next() {
     const [redo, ready, system] = await Promise.all([query("Clips", { Status: ["To redo"] }), query("Sources", { Status: ["Ready"] }), query("System", { Kind: ["Setting", "Info"] })]), cfg = configOf(system);
     await put(system, "Info", "editor", { at: now() });

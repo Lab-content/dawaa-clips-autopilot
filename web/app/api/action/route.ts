@@ -2,33 +2,22 @@ import { NextResponse } from "next/server";
 import { Say } from "@/lib/at";
 import { guard } from "@/lib/auth";
 import { find, dir } from "@/lib/drive";
-import { running, start } from "@/lib/github";
-import { links, site } from "@/lib/links";
 import { archive, configOf, create, DEFAULTS, get, put, query, update, type Config } from "@/lib/notion";
+import { start } from "@/lib/github";
+import { addLinks, between, choices, kick } from "@/lib/sources";
 
 export const maxDuration = 60;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const between = (v: unknown, a: number, b: number) => (Number.isFinite(Number(v)) ? Math.min(b, Math.max(a, Math.round(Number(v)))) : null);
 
-/** The choices of one link: how it is cut, how long, how many. */
-const choices = (b: Body) => ({ Mode: b.mode === "Full audio" ? "Full audio" : "Best parts", Seconds: between(b.seconds, 5, 900), Clips: between(b.clips, 1, 20), Picture: ["Original video", "New visuals"].includes(b.picture) ? b.picture : "Auto", Notes: String(b.notes ?? "").slice(0, 1800) });
-const kick = async (flow: "prepare" | "render") => { if (!(await running(flow))) await start(flow); };
 
 const ACTIONS: Record<string, (b: Body) => Promise<object | void>> = {
   async add(b) {
-    const list = links(String(b.links ?? ""));
     if (b.file) { // an uploaded file, already in Drive
       const id = /^[\w.-]+$/.test(b.file) ? await find(b.file, await dir("uploads")) : null;
       if (!id) throw new Say("The file did not arrive. Try the upload again.");
       await create("Sources", { Name: String(b.name || "Upload").slice(0, 120), File: id, Status: "New", ...choices(b) });
     } else {
-      if (!list.length) throw new Say("Paste at least one link that starts with https://");
-      if (list.length > 40) throw new Say("40 links at a time at most.");
-      const old = new Set((await query("Sources")).filter((s) => s.Status !== "Failed").map((s) => s.Link)), fresh = b.again ? list : list.filter((l) => !old.has(l));
-      if (!fresh.length) throw new Say(list.length > 1 ? "These links are already here." : "This link is already here.");
-      for (const Link of fresh.reverse()) await create("Sources", { Name: `${site(Link)} · ${new URL(Link).pathname.slice(1, 60) || "link"}`, Link, Status: "New", ...choices(b) });
-      await kick("prepare");
-      return { note: `${fresh.length} link${fresh.length > 1 ? "s" : ""} added.${fresh.length < list.length ? " The others were already here." : ""}` };
+      return addLinks(String(b.links ?? ""), b, !!b.again);
     }
     await kick("prepare");
   },

@@ -2,9 +2,12 @@
 """The editor's line to the web app. No Notion or Drive key is needed here, only the editor key (ENGINE_KEY, or added to the requests by the environment).
 
   engine.py next                   takes the next job -> folder with the source, the words and job.json
+  engine.py add <link> [<link>…]   puts links the owner sent in Notion. Options: --full, --seconds 45, --clips 3,
+                                   --picture "Original video" | "New visuals", --notes "…"
   engine.py deliver <folder>       sends clip-*.json: GitHub renders them
   engine.py fail <folder> "why"    gives the job back with a reason
 """
+import argparse
 import glob
 import json
 import os
@@ -67,6 +70,21 @@ def take():
     print(d)
 
 
+def add(args):
+    p = argparse.ArgumentParser(prog="engine.py add")
+    p.add_argument("links", nargs="+")
+    p.add_argument("--full", action="store_true")
+    p.add_argument("--seconds", type=int)
+    p.add_argument("--clips", type=int)
+    p.add_argument("--picture", choices=["Auto", "Original video", "New visuals"])
+    p.add_argument("--notes")
+    a = p.parse_args(args)
+    # seconds or a number of clips means parts, whatever Settings says
+    mode = "Full audio" if a.full else "Best parts" if a.seconds or a.clips else None
+    o = {"links": "\n".join(a.links), "mode": mode, "seconds": a.seconds, "clips": a.clips, "picture": a.picture, "notes": a.notes}
+    print(call("add", **{k: v for k, v in o.items() if v is not None})["note"])
+
+
 def deliver(d):
     job, clips = json.loads((d / "job.json").read_text()), []
     for f in sorted(glob.glob(str(d / "clip-*.json"))):
@@ -84,6 +102,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["next"]:
         take()
+    elif a[:1] == ["add"]:
+        add(a[1:])
     elif a[:1] == ["deliver"] and len(a) == 2:
         deliver(Path(a[1]))
     elif a[:1] == ["fail"] and len(a) == 3:
