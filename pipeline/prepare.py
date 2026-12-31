@@ -36,11 +36,8 @@ def cookies(raw):
     return "# Netscape HTTP Cookie File\n" + "\n".join(x for x in lines if x.count("\t") >= 6 and re.match(r"(#HttpOnly_)?\.?([\w-]+\.)*(youtube|google)\.com\t", x)) + "\n"
 
 
-def download(url, folder, only_info=False):
-    """-> (path, details). Any public page yt-dlp knows (YouTube, Instagram, TikTok, Facebook...) or a direct file."""
-    import yt_dlp
-    if not re.match(r"https?://", url or ""):
-        raise Refused("this is not a web address")
+def settings(folder):
+    """What yt-dlp needs here: the cookies if there are any, and a JavaScript engine for YouTube."""
     o = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": 3, "socket_timeout": 30, "outtmpl": os.path.join(folder, "in.%(ext)s"), "merge_output_format": "mp4",
          "logger": Quiet()}
     if os.environ.get("YT_COOKIES"):
@@ -53,6 +50,15 @@ def download(url, folder, only_info=False):
         o["js_runtimes"] = {"deno": {"path": deno.find_deno_bin()}}  # YouTube asks for a JavaScript engine
     except Exception:  # noqa: BLE001, S110
         pass
+    return o
+
+
+def download(url, folder, only_info=False):
+    """-> (path, details). Any public page yt-dlp knows (YouTube, Instagram, TikTok, Facebook...) or a direct file."""
+    import yt_dlp
+    if not re.match(r"https?://", url or ""):
+        raise Refused("this is not a web address")
+    o = settings(folder)
     try:
         with yt_dlp.YoutubeDL(o) as y:
             d = y.extract_info(url, download=False)
@@ -191,11 +197,28 @@ def one(c, r):
                                              "Creator": r["Creator"] or d.get("uploader_id") or d.get("channel") or d.get("uploader") or ""})
 
 
+def youtube():
+    """Which way of asking YouTube works from this machine: one short public video, asked in several ways."""
+    import yt_dlp
+    clients = {"usual": None, "web_safari": ["web_safari"], "mweb": ["mweb"], "tv": ["tv"], "web_embedded": ["web_embedded"]}
+    for name, client in clients.items():
+        for kind, form in {"file": "bv*[height<=720][protocol=https]+ba[protocol=https]/b[protocol=https]", "stream": "b[protocol^=m3u8][height<=720]/bv*[protocol^=m3u8][height<=720]+ba[protocol^=m3u8]"}.items():
+            with tempfile.TemporaryDirectory() as w:
+                o = settings(w) | {"format": form} | ({"extractor_args": {"youtube": {"player_client": client}}} if client else {})
+                try:
+                    with yt_dlp.YoutubeDL(o) as y:
+                        d = y.extract_info(SITES["YouTube"])
+                    print(f"  {name}, {kind}: ok ({d.get('format_id')})")
+                except Exception as e:  # noqa: BLE001
+                    print(f"  {name}, {kind}: no, {clean(e)[:160]}")
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--sites", action="store_true")
     a = a.parse_args()
     if a.sites:
+        youtube()
         for name, url in SITES.items():
             t = time.time()
             with tempfile.TemporaryDirectory() as w:
