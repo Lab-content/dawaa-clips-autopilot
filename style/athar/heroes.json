@@ -19,5 +19,8 @@
   "book": { "means": "a book that opens, pages turn, light rises", "sounds": [[0.2, "page"], [0.9, "page"]] },
   "lantern": { "means": "a pierced gold lantern that lights up", "sounds": [[0.2, "latch"], [0.8, "chime"]] },
   "compass": { "means": "a gold compass whose needle looks for its way, then settles at the first \"at\"", "sounds": [[0.2, "open"]], "cue": "latch" },
-  "word": { "means": "one or two words (\"text\") as solid gold letters in space, for the strongest word of the clip. Never an ayah", "sounds": [[0.1, "open"], [0.5, "land"]] }
+  "word": { "means": "one or two words (\"text\") as solid gold letters in space, for the strongest word of the clip. Never an ayah", "sounds": [[0.1, "open"], [0.5, "land"]] },
+  "dawn": { "means": "the sun comes up behind dunes, at the first \"at\" its light reaches everything", "sounds": [[0.1, "open"]], "cue": "chime" },
+  "globe": { "means": "a dark globe of small points; from the first \"at\" life spreads over it in green and gold, from one place", "sounds": [[0.1, "open"]], "cue": "chime" },
+  "palm": { "means": "a dry palm that turns green at the first \"at\" and bears dates at the second", "sounds": [[0.2, "page"]], "cue": "draw" }
 }
