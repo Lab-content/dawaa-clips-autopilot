@@ -52,7 +52,7 @@ Any scene can also have `place` (what is behind it), `speaker`, `tone`, `sfx` (`
 
 Look at a few frames first. **Never two captions at once: the clip must look made once.** Two ways, choose one for the entire clip:
 
-1. **Keep theirs** (readable, correct, in good taste): `look: "speaker"` and `"burned": [19, 62]` on the edit: the top of the head and the bottom of their captions, in % of the height of the source. Ours are switched off, theirs stay complete inside the safe area, and only our animation is added above the speaker. No `words`, `letters` or `story` scene. A tall source uses `footage` with `shape: "full"`, a wide one `footage` without `shape`. What we write never repeats their words. A recited ayah still needs its own `verse` scene without the speaker, so that no mistake of theirs is shown.
+1. **Keep theirs** (readable, correct, in good taste): `look: "speaker"` and `"burned": [19, 62]` on the edit: the top of the head and the bottom of their captions, in % of the height of the source. Ours are switched off (`"trim": 3` also cuts 3% off each side, for a piece of a logo at the edge), theirs stay complete inside the safe area, and only our animation is added above the speaker. No `words`, `letters` or `story` scene. A tall source uses `footage` with `shape: "full"`, a wide one `footage` without `shape`. What we write never repeats their words. A recited ayah still needs its own `verse` scene without the speaker, so that no mistake of theirs is shown.
 2. **Leave their picture out** (ugly, wrong, half hidden, words over the face, a repost full of logos): `picture: "New visuals"` with `look: "cinema"`, only our words.
 
 If you hesitate, choose the second.
