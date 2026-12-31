@@ -10,5 +10,5 @@ export const nb = (n?: number | null) => (n === null || n === undefined ? "–" 
 export const long = (s?: number | null) => { if (!s) return ""; const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : m ? `${m} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`; };
 export const tone = (s: string) => (s === "Failed" ? "bad" : ["Published", "Done", "Queued"].includes(s) ? "ok" : ["To approve", "Publishing"].includes(s) ? "acc" : "");
 export const count = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-export const arabic = (s?: string | null) => /[\u0600-\u06ff]/.test(s ?? "");
+const arabic = (s?: string | null) => /[\u0600-\u06ff]/.test(s ?? "");
 export const dir = (s?: string | null) => (arabic(s) ? "rtl" : "ltr");

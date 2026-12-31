@@ -1,4 +1,4 @@
-{ "id": "/", "name": "Athar", "short_name": "Athar", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "background_color": "#d6f24a", "theme_color": "#d6f24a",
+{ "id": "/", "name": "Athar", "short_name": "Athar", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "background_color": "#d2efe8", "theme_color": "#d2efe8",
   "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }],
   "shortcuts": [{ "name": "Paste a link", "url": "/?go=Add", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }],
   "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } } }

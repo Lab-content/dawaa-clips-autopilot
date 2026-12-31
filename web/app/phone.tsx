@@ -29,8 +29,8 @@ export function Phone({ d, say, home }: { d: P["d"]; say: P["say"]; home?: boole
   }
   if (!s || (home && (hid || (s.on && s.app)))) return null;
   const later = () => { setHid(true); try { localStorage.setItem("phone:later", "1"); } catch { /* storage is off */ } }, first = s.ios && !s.app;
-  return <section className={home ? "invite" : "phone"}>{home && <h2>{first || !s.app ? "Put Athar on your home screen" : "Let Athar write to you"}</h2>}
+  return <section className={home ? "card invite" : "phone"}>{home && <h2>{first || !s.app ? "Put Athar on your home screen" : "Let Athar write to you"}</h2>}
     {!s.app && (s.ask ? <><p>It opens full screen, like any app.</p><button className="btn" onClick={async () => { await asked?.prompt(); asked = null; setS({ ...s, ask: false }); }}>Install the app</button></> : <p>{s.ios ? "In Safari, tap Share, then Add to Home Screen. Open Athar from its new icon to turn on the notifications." : "In the menu of the browser, choose Install or Add to Home Screen."}</p>)}
     {!first && (s.no ? <p>Notifications are blocked. Allow them for this app in the settings of the phone.</p> : s.can ? <>{home && s.app && <p>When a clip is posted, when something needs you, and once a day if no video came.</p>}<button className="btn main" disabled={busy} onClick={turn}>{busy ? "One moment" : s.on ? "Send me a test" : "Turn on notifications"}</button></> : <p>This browser has no notifications.</p>)}
-    {home ? <button className="link" onClick={later}>Not now</button> : d.phones > 0 && <p className="small">{d.phones} device{d.phones > 1 ? "s" : ""} registered.</p>}</section>;
+    {home ? <button className="more" onClick={later}>Not now</button> : d.phones > 0 && <p className="soft">{d.phones} device{d.phones > 1 ? "s" : ""} registered.</p>}</section>;
 }
