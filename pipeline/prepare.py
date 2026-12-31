@@ -144,8 +144,11 @@ def words_of(path, seconds, folder):
         except Exception as e:  # noqa: BLE001
             print(f"groq did not work ({type(e).__name__}), transcribing here")
     from faster_whisper import WhisperModel
-    wav = os.path.join(folder, "a.wav")
-    sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", wav])
+    import numpy as np
+    # the sound is opened by ffmpeg, not by PyAV: a new version of PyAV broke faster-whisper
+    raw = os.path.join(folder, "a.f32")
+    sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", raw])
+    wav = np.fromfile(raw, dtype=np.float32)
     model = os.environ.get("WHISPER_MODEL") or ("large-v3" if seconds <= 1200 else "large-v3-turbo")  # the best one, or the fast one for a long source
     segs, info = WhisperModel(model, device="cpu", compute_type="int8").transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=5)
     got = [w for s in segs for w in s.words if w.word.strip()]
