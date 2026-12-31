@@ -227,6 +227,12 @@ def one(c, r):
                                              "Creator": r["Creator"] or d.get("uploader_id") or d.get("channel") or d.get("uploader") or ""})
 
 
+def loud(path, above):
+    cut = ",".join([f"highpass=f={above}:p=2"] * 2 + ["volumedetect"]) if above else "volumedetect"
+    r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-vn", "-af", cut, "-f", "null", "-"], capture_output=True, text=True)
+    return float(re.search(r"mean_volume: (-?[\d.]+)", r.stderr)[1])
+
+
 def nasheeds(links):
     """Links of nasheeds, or of a shared Drive folder of them -> sound files in dawaa-clips/hums. Only numbers are printed."""
     c, got, left = Ctx(), 0, 0
@@ -257,6 +263,10 @@ def nasheeds(links):
                 if isinstance(e, Later):
                     print("the site asks to wait: start this again in an hour")
                     break
+    for k, f in enumerate(x for x in c.drive.children(c.dir("hums")) if re.search("muffled", x["name"], re.I)):  # how closed a ready-made muffled one is, to compare with studio/muffle.mjs
+        with tempfile.TemporaryDirectory() as w:
+            path = c.drive.download(f["id"], os.path.join(w, "x")) or os.path.join(w, "x")
+            print(f"muffled {k + 1}, dB above 0, 250, 500, 1000, 2000, 4000 Hz:", *(loud(path, h) for h in (0, 250, 500, 1000, 2000, 4000)))
     print(f"nasheeds: {got} added, {left} not, {len(c.drive.children(c.dir('hums')))} in the folder")
     return 1 if left else 0
 
