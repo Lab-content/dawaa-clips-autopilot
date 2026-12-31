@@ -1,4 +1,4 @@
-// The drawn story: one person without a face, one line of ground, and a few objects that act out the words. See "The four styles" in STYLE.md.
+// The drawn story: one person without a face, one line of ground, and a few objects that act out the words. See "The six looks" in STYLE.md.
 const TONES = { night: ["#101a33", "#f4efe2", "#e9b25c"], green: ["#0d2e25", "#f6f0e0", "#e6bd6d"], slate: ["#1c2230", "#dcd9d0", "#c98d4f"], dawn: ["#f3dcc0", "#2a1a12", "#c4622a"], sand: ["#efe7d6", "#1d1b16", "#b4742a"] };
 const P = { // points of the body, from the middle of the feet, y upwards: head, shoulder, hip, front of the hem, back of the hem, elbow and hand in front, elbow and hand behind
   stand: [[0, 398], [0, 326], [0, 190], [36, 8], [-36, 8], [34, 246], [40, 170], [-32, 246], [-36, 172]], walk: [[8, 398], [4, 326], [0, 190], [58, 8], [-52, 8], [46, 250], [78, 184], [-40, 250], [-66, 190]],

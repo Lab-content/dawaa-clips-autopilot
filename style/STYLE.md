@@ -2,7 +2,7 @@
 
 Every session reads this file before it edits, and every correction from the owner ends up here as a rule. This repository is public: rules and looks only, never the text, name or link of a real clip.
 
-## The five looks
+## The six looks
 
 The sound is the original. The picture is **always a new edit**: the source is never given back as it was. Every edit project has a `look`. Choose the one that suits the source, unless the owner's notes say which. One main look per clip; a scene of another look may come in when the words ask for it. Two clips from the same source can have different looks.
 
@@ -13,8 +13,11 @@ The sound is the original. The picture is **always a new edit**: the source is n
 | `clean` | **loved too**: advice in steps, a list, a comparison, an explanation | Deep green and cream take turns, thin gold rings, large words, one line drawing at a time, a lot of empty space. No place behind |
 | `story` | a story, a comparison, a warning, an image of the heart | one person without a face on one line of ground. A ring of light, coins, a scale, rain act out the words, which build up at the top |
 | `letters` | a hadith read aloud, a short strong sentence | nothing but beautiful letters: stretched, with a floating shadow, small sparks |
+| `warrior` | **hard topics**: death and the grave, the Last Day, tyrants and their end, injustice, arrogance, the fight against oneself, a trial that needs patience, a hard warning | a lone warrior in a straw hat, without a face, stands in a storm; the words light up around him one by one, in glowing Ruqaa letters. Dark and serious |
 
-Colours: deep green `#0e3b2e`, cream `#f5efe0`, gold `#c9a35b`. Fonts: Readex Pro, Amiri for large letters, Amiri Quran for verses only. The next scene opens like a ring on water. Never neon, emojis, shake, flicker or a sudden zoom.
+Colours: deep green `#0e3b2e`, cream `#f5efe0`, gold `#c9a35b`. Fonts: Readex Pro, Amiri for large letters, Amiri Quran for verses only. The next scene opens like a ring on water. Never neon (only the words of `warrior` glow), emojis, shake, flicker or a sudden zoom.
+
+**The `warrior` look.** The owner asked for it for hard topics: choose it by yourself when the topic is one, also if nobody asks. He is on screen about half of the time, in scenes of 3 to 6 s that change `shot`; between them, `words` on dark real footage, `letters`, and `verse` scenes. Not for hope, mercy, manners, family or a dua. He is a symbol of facing a hard thing alone, nothing else: his swords stay in their sheaths, he is never shown when the words speak of battle, killing or jihad, and never when they speak of a prophet, a companion or a scholar, so that nobody takes him for one of them. If the speaker is filmed, `speaker` stays the main look and `warrior` can come in for the hardest sentence.
 
 ## Scenes
 
@@ -32,6 +35,7 @@ All have `type`, `from`, `to`.
 | `part` | a component of `style/athar/parts/`: `"part": "journey"` with `stops`, `"part": "days"` |
 | `story` | `pose`: `stand walk reach dua sad kneel kneeldua sujood`, or a list `[{ "do": "stand" }, { "do": "kneeldua", "at": 15.6 }]`, or `false`; `ring`: `whole broken none`, same form; `things`: `coin heart house book crown star date drop lamp stone seed`; `do`: `gather scatter pile grow fall row`; `scale`: `{ "left": ["heart"], "right": ["coin"] }` with `heavy`: `left right even`; `rain`: true; `tone`: `night green slate dawn sand`; `at` |
 | `letters` | the words of the voice in large letters. `tone`: `cream` or `green` |
+| `warrior` | the words of the voice around him. `shot`: `full`, `far`, `close`; `tone`: `storm` (grey), `night` (blue), `ember` (dark red). Left out, they take turns |
 | `verse` | `ayah`: `"2:153"` or `"94:5-6"`; `words`: `[7, 10]` for a passage. Nothing else |
 | `hadith` | `text`, `ref`, `source` (the page where you read it) |
 | `end` | the mark, `text` optional. The last 1.5 to 2.5 s, only if the voice is finished or fading |

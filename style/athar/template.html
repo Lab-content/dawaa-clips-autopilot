@@ -5,6 +5,7 @@
 @font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-ext-wght-normal.woff2); font-weight: 160 700; unicode-range: U+0100-02BA, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-wght-normal.woff2); font-weight: 160 700; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-200B, U+2010-206F, U+20AC, U+2122; }
 @font-face { font-family: Amiri; src: url(../fonts/amiri-arabic-400-normal.woff2); font-weight: 400; } @font-face { font-family: Amiri; src: url(../fonts/amiri-arabic-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Ruqaa; src: url(../fonts/aref-ruqaa-arabic-400-normal.woff2); font-weight: 400; } @font-face { font-family: Ruqaa; src: url(../fonts/aref-ruqaa-arabic-700-normal.woff2); font-weight: 700; }
 @font-face { font-family: Quran; src: url(../fonts/amiri-quran-arabic-400-normal.woff2); }
 * { box-sizing: border-box; margin: 0; } body { width: 1080px; height: 1920px; overflow: hidden; background: #0e3b2e; font-family: Readex, sans-serif; }
 section { position: absolute; inset: 0; visibility: hidden; background: var(--back); color: var(--ink); } .cream { --back: #f5efe0; --ink: #0e3b2e; --quiet: #0e3b2e61; --now: #8a6420; --gold: #b98f45; --soft: #0e3b2e14; } .green { --back: #0e3b2e; --ink: #f5efe0; --quiet: #f5efe061; --now: #e6c27a; --gold: #c9a35b; --soft: #f5efe014; }
@@ -19,6 +20,8 @@ section { position: absolute; inset: 0; visibility: hidden; background: var(--ba
 /* words written large, one after the other, with stretched letters and a shadow that floats */
 .stack { position: absolute; left: 90px; right: 140px; top: 250px; height: 520px; display: grid; align-content: center; text-align: center; font-size: 104px; font-weight: 700; line-height: 1.5; text-wrap: balance; color: var(--ink); } .stack span { display: inline-block; white-space: pre; } .stack .now, .stack .key { color: var(--now); } .story .topic, .letters .topic { font-size: 30px; opacity: .75; top: 232px; }
 .letters .stack, .words .stack { font-family: Amiri, Readex, serif; font-size: 138px; top: 380px; height: 860px; line-height: 1.55; } .letters.cream .stack { filter: drop-shadow(0 26px 16px #2a24144d); color: #14120d; } .letters.green .stack { filter: drop-shadow(0 26px 18px #00140dcc); } .words .stack { filter: drop-shadow(0 8px 26px #000c); } .letters .rings { opacity: .5; } .story .rings { display: none; } .story-art { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+/* the lone warrior: the words light up around him */
+.warrior { --back: #050608; --ink: #f3f1ea; --now: #ffd75e; } .warrior .rings, .warrior .box { display: none; } .warrior .topic { font-size: 30px; opacity: .8; top: 232px; } .warrior-art { position: absolute; inset: 0; } .around b { position: absolute; display: grid; place-content: center; text-align: center; font: 700 150px/1.3 Ruqaa, Readex, serif; color: color-mix(in srgb, var(--c) 82%, #fff); white-space: nowrap; } .around span { display: inline-block; } .around i { display: inline-block; font-style: normal; text-shadow: 0 0 var(--g, 0) var(--c), 0 0 calc(var(--g, 0) * 2.2) color-mix(in srgb, var(--c) 55%, transparent), 0 4px 10px #000; }
 .spark { position: absolute; left: 515px; width: 0; height: 0; } .spark i { position: absolute; width: 5px; height: 38px; margin: -19px -2px; border-radius: 3px; background: var(--gold); }
 .rings { position: absolute; inset: 0; width: 1080px; height: 1920px; } .rings circle { fill: none; stroke: var(--gold); stroke-width: 2; }
 /* Instagram covers the top 220 px, the bottom 420 px and 120 px on the right: everything to read stays in this box */
@@ -38,11 +41,11 @@ section:not(.place):not(.with) .say div { background: none; box-shadow: none; pa
 </style>
 <div id="bar"><i></i></div>
 <script type="module">
-import { ART } from "./art.js"; import { make as story } from "./story.js";
+import { ART } from "./art.js"; import { make as story } from "./story.js"; import { make as warrior } from "./warrior.js";
 let D, S = []; const el = (tag, c, text) => { const x = document.createElement(tag); if (c) x.className = c; if (text !== undefined) { x.textContent = text; x.dir = "auto"; } return x; }, art = (name) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 400 400"); s.setAttribute("class", "draw"); s.innerHTML = ART[name]; return s; };
 const ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3, clamp = (x) => Math.min(1, Math.max(0, x));
 window.setup = async (d) => {
-  await Promise.all(["600 40px Readex", "700 40px Amiri", "400 40px Quran"].flatMap((f) => [document.fonts.load(f, "أ"), document.fonts.load(f, "a")])); D = d; document.body.dir = d.rtl ? "rtl" : "ltr";
+  await Promise.all(["600 40px Readex", "700 40px Amiri", "700 40px Ruqaa", "400 40px Quran"].flatMap((f) => [document.fonts.load(f, "أ"), document.fonts.load(f, "a")])); D = d; document.body.dir = d.rtl ? "rtl" : "ltr";
   const parts = Object.fromEntries(await Promise.all([...new Set(d.scenes.filter((s) => s.part).map((s) => s.part))].map(async (p) => [p, (await import(`./parts/${p}.js`)).default])));
   S = d.scenes.map((s) => {
     const x = el("section", `${s.type} ${s.place ? "place" : s.tone}${s.flip ? " flip" : ""}${s.speaker ? " with" : ""}${s.shape === "full" ? " place" : ""}${["words", "quote", "verse", "hadith", "end"].includes(s.type) ? " full" : ""}`), box = el("div", "box"), holds = ["art", "number", "list", "versus", "part"].includes(s.type), card = holds ? el("div", "card") : box; if (holds) { if (s.place) card.classList.add("in"); box.append(card); } let play; const step = (node) => { node.classList.add("in"); card.append(node); return node; }; let bg; if (s.place) { bg = new Image(); const w = el("div", "bg"); w.append(bg); x.append(w); }
@@ -61,9 +64,10 @@ window.setup = async (d) => {
     if (s.type === "part") play = parts[s.part].make(card, s, { el, art, ease, clamp });
     if (s.type === "end") { step(el("p", "mark", "أثر")); if (s.text) step(el("p", "label", s.text)); }
     if (s.type === "story") play = story(x, s, { ease, clamp });
+    if (s.type === "warrior") play = warrior(x, s, { ease, clamp, rtl: d.rtl, key: d.key });
     if (s.type === "letters") { const w = el("div", "spark"), k = Array.from({ length: 10 }, () => { const n = el("i"); w.append(n); return n; }); w.style.top = "1290px"; x.append(w); play = (t) => { const r = s.rows.findLast((r) => t >= r.from), a = r ? clamp((t - r.words.at(-1).from - .1) / .7) : 0; k.forEach((n, i) => { n.style.transform = `rotate(${i * 36}deg) translateY(${-50 - ease(a) * 90}px) scaleY(${1 - a})`; n.style.opacity = a ? 1 - a * .6 : 0; }); }; }
-    const stack = s.rows ? el("div", "stack") : null; if (stack) x.append(stack);
-    if (s.room) { const tight = s.room < 420; if (tight) x.querySelector(".topic")?.remove(); box.style.top = tight ? "232px" : "290px"; box.style.height = (s.room += tight ? 62 : 0) + "px"; } x.append(box); if (!(d.burned && im) && !stack && !["quote", "verse", "hadith", "end"].includes(s.type)) { const y = s.say_y ?? (s.im || s.speaker || s.shape === "full" ? d.say_y : 0), n = el("p", "say"); if (y) n.style.top = y - 150 + "px"; x.append(n); } document.body.insertBefore(x, document.getElementById("bar"));
+    const stack = s.rows && s.type !== "warrior" ? el("div", "stack") : null; if (stack) x.append(stack);
+    if (s.room) { const tight = s.room < 420; if (tight) x.querySelector(".topic")?.remove(); box.style.top = tight ? "232px" : "290px"; box.style.height = (s.room += tight ? 62 : 0) + "px"; } x.append(box); if (!(d.burned && im) && !stack && !["warrior", "quote", "verse", "hadith", "end"].includes(s.type)) { const y = s.say_y ?? (s.im || s.speaker || s.shape === "full" ? d.say_y : 0), n = el("p", "say"); if (y) n.style.top = y - 150 + "px"; x.append(n); } document.body.insertBefore(x, document.getElementById("bar"));
     // what is too tall for its box gets smaller until it fits
     for (const b of box.querySelectorAll(".big, .label, .items li")) for (let z = parseFloat(getComputedStyle(b).fontSize); (box.scrollHeight > box.clientHeight + 2 || b.scrollWidth > b.clientWidth + 2) && z > 40; z -= 3) b.style.fontSize = z + "px";
     if (s.room && card !== box) { let z = .72; while (box.scrollHeight > s.room + 2 && z > .3) card.style.zoom = z -= .03; }
@@ -90,8 +94,8 @@ const pictures = (t, k, p) => Promise.all([k, ...(p < 1 ? [k - 1] : [])].flatMap
 /** What a person would call a layout mistake in the scene shown now. */
 window.check = () => {
   const out = [], s = S.find((s) => s.x.style.visibility === "visible" && s.x.style.zIndex === "2"), R = (n) => n.getBoundingClientRect(), name = (n) => `"${n.textContent.trim().slice(0, 30)}"`;
-  const text = [...s.x.querySelectorAll(".topic, .stack > div, .big, .label, .items li, .two span, .mark, .say div")].filter((n) => n.textContent.trim()), blocks = [s.x.querySelector(".topic"), s.stack?.firstChild, s.box.querySelector(".card, .frame") ?? (s.say ? null : s.box.querySelector(".big")), s.x.querySelector(".note div"), s.say?.firstChild].filter(Boolean);
-  for (const n of text) { const r = R(n); if (r.left < 40 || r.right > 985 || r.top < 215 || r.bottom > 1500) out.push(`${name(n)} leaves the safe area`); if (n.scrollWidth > n.clientWidth + 3) out.push(`${name(n)} is cut off`); }
+  const text = [...s.x.querySelectorAll(".topic, .around span, .stack > div, .big, .label, .items li, .two span, .mark, .say div")].filter((n) => n.textContent.trim()), blocks = [s.x.querySelector(".topic"), ...s.x.querySelectorAll(".around span"), s.stack?.firstChild, s.box.querySelector(".card, .frame") ?? (s.say ? null : s.box.querySelector(".big")), s.x.querySelector(".note div"), s.say?.firstChild].filter(Boolean);
+  for (const n of text) { const r = R(n); if (r.left < 40 || r.right > 985 || r.top < 215 || r.bottom > 1500) out.push(`${name(n)} leaves the safe area`); if (n.scrollWidth > n.clientWidth + 3 && !n.closest(".around")) out.push(`${name(n)} is cut off`); }
   blocks.forEach((a, i) => blocks.slice(i + 1).forEach((b) => { const p = R(a), q = R(b); if (p.bottom > q.top + 2 && q.bottom > p.top + 2 && p.right > q.left && q.right > p.left) out.push(`${name(a) === '""' ? s.type : name(a)} touches ${name(b) === '""' ? s.type : name(b)}`); }));
   if (s.box.scrollHeight > s.box.clientHeight + 4) out.push(`too much in a ${s.type} scene`); return out;
 };

@@ -154,7 +154,7 @@ def deliver(d):
     for f in sorted(glob.glob(str(d / "clip-*.json"))):
         c = json.loads(Path(f).read_text())
         if not c.get("look"):
-            sys.exit(f"engine: {os.path.basename(f)} has no look: cinema, speaker, clean, story or letters (style/STYLE.md)")
+            sys.exit(f"engine: {os.path.basename(f)} has no look: cinema, speaker, clean, story, letters or warrior (style/STYLE.md)")
         for k in ("name", "caption"):
             if not str(c.get(k, "")).strip():
                 sys.exit(f"engine: {os.path.basename(f)} has no {k}")

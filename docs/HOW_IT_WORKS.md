@@ -29,7 +29,7 @@
 
 ## The montage
 
-- **Looks.** `cinema`, `speaker`, `clean`, `story`, `letters`: described in `style/STYLE.md`. The editor chooses the one that suits the source; the owner can ask for one in the notes of a link.
+- **Looks.** `cinema`, `speaker`, `clean`, `story`, `letters`, `warrior`: described in `style/STYLE.md`. The editor chooses the one that suits the source; the owner can ask for one in the notes of a link.
 - **Library.** 3D places, real footage, drawings and components live in `style/athar/`. A place is filmed once, kept by GitHub, and used again by every clip. What a clip adds to the library serves the next ones.
 - **20 machines.** `render.yml` cuts the waiting clips in pieces, draws up to 20 at the same time, then joins them and adds the sound. Pieces travel locked, because this repository is public.
 - **The Qur'an.** Its text comes from Tanzil (https://tanzil.net), checked against quran.com, and its fingerprint is checked at each render. A recitation shown any other way is refused.

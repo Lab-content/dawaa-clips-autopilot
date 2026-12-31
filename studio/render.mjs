@@ -22,7 +22,7 @@ verses(plan, t.words, e);
 // the words of a recitation never become captions: a verse is only shown from the verified text
 const rows = plan.filter((s) => s.type === "verse").reduce((l, v) => l.flatMap((g) => [g.filter((w) => (w.from + w.to) / 2 < v.from), g.filter((w) => (w.from + w.to) / 2 > v.to)]), [t.words]).filter((g) => g.length).flatMap((g) => lines(g, e.words_per_line, e.chars_per_line));
 // scenes where the words are written large and build up as they are said
-for (const s of plan) if (["story", "letters"].includes(s.type) || (s.type === "words" && CLIPS[s.place])) s.rows = lines(rows.flatMap((l) => l.words).filter((w) => (w.from + w.to) / 2 >= s.from && (w.from + w.to) / 2 < s.to), 6, 32).map((l, i, all) => ({ ...l, to: all[i + 1] ? l.to : s.to }));
+for (const s of plan) if (["story", "letters", "warrior"].includes(s.type) || (s.type === "words" && CLIPS[s.place])) s.rows = lines(rows.flatMap((l) => l.words).filter((w) => (w.from + w.to) / 2 >= s.from && (w.from + w.to) / 2 < s.to), 6, s.type === "warrior" ? 27 : 32).map((l, i, all) => ({ ...l, to: all[i + 1] ? l.to : s.to }));
 if (has("plan")) { say({ seconds, places: [...new Set(plan.map((s) => s.place).filter(Boolean))], footage: plan.filter(seen).map((s) => [s.from - .1, s.to + LATE]) }); process.exit(0); }
 
 fs.mkdirSync(out, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clip-")), src = path.join(tmp, "f"), pl = path.join(tmp, "p"); fs.mkdirSync(src); fs.mkdirSync(pl);

@@ -1,6 +1,6 @@
 // Pure calculations of an edit: where the cuts really fall and when each word is said in the finished clip.
 import fs from "node:fs"; import { ART as DRAWINGS } from "../style/athar/art.js";
-import { DOES, POSES, THINGS, TONE } from "../style/athar/story.js"; import { ayah, clean, find, plain } from "./quran.mjs";
+import { DOES, POSES, THINGS, TONE } from "../style/athar/story.js"; import { SHOTS, SKIES } from "../style/athar/warrior.js"; import { ayah, clean, find, plain } from "./quran.mjs";
 const PAD = 0.12;
 
 /** Moves each cut into the silence around the words, so no word is ever cut in half. */
@@ -39,8 +39,8 @@ export function lines(words, max = 3, chars = 22) {
 
 const DIR = new URL("../style/athar/", import.meta.url), files = (d) => fs.readdirSync(new URL(d + "/", DIR)).filter((f) => /^[a-z0-9-]+\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
 const REAL = Object.keys(JSON.parse(fs.readFileSync(new URL("clips.json", DIR), "utf8")));
-export const LOOKS = ["clean", "speaker", "story", "cinema", "letters"], ART = Object.keys(DRAWINGS), DRAWN = files("places"), PLACES = [...DRAWN, ...REAL], PARTS = Object.fromEntries(await Promise.all(files("parts").map(async (f) => [f, (await import(new URL(`parts/${f}.js`, DIR))).default])));
-const NEEDS = { words: [], footage: [], quote: ["text"], verse: ["ayah"], hadith: ["text", "ref", "source"], art: ["art"], list: ["items"], number: ["number", "label"], versus: ["left", "right"], part: ["part"], end: [], story: [], letters: [] }, FLAT = ["verse", "hadith", "end"], OWN = [...FLAT, "story", "letters"];
+export const LOOKS = ["clean", "speaker", "story", "cinema", "letters", "warrior"], ART = Object.keys(DRAWINGS), DRAWN = files("places"), PLACES = [...DRAWN, ...REAL], PARTS = Object.fromEntries(await Promise.all(files("parts").map(async (f) => [f, (await import(new URL(`parts/${f}.js`, DIR))).default])));
+const NEEDS = { words: [], footage: [], quote: ["text"], verse: ["ayah"], hadith: ["text", "ref", "source"], art: ["art"], list: ["items"], number: ["number", "label"], versus: ["left", "right"], part: ["part"], end: [], story: [], letters: [], warrior: [] }, FLAT = ["verse", "hadith", "end"], OWN = [...FLAT, "story", "letters", "warrior"];
 /** Is the source on screen in this scene? */
 export const seen = (s) => s.type === "footage" || !!s.speaker;
 
@@ -76,7 +76,8 @@ export function scenes(list, seconds, { footage = true, look, burned, wide } = {
     if (s.part && !PARTS[s.part]) bad.push(`${n}: no part "${s.part}" (${Object.keys(PARTS).join(", ")})`);
     if (s.place && !PLACES.includes(s.place)) bad.push(`${n}: no place "${s.place}" (${PLACES.join(", ")})`);
     if (s.type === "story") { for (const [key, all] of [["pose", POSES], ["ring", ["whole", "broken", "none"]]]) for (const x of [s[key] ?? []].flat()) { const v = x.do ?? x; if (v !== false && !all.includes(v)) bad.push(`${n}: no ${key} "${v}" (${all.join(", ")})`); } if (s.do && !DOES.includes(s.do)) bad.push(`${n}: no do "${s.do}" (${DOES.join(", ")})`); if (s.do && !s.things?.length) bad.push(`${n}: "do" needs "things"`); for (const x of [s.things ?? [], s.scale?.left ?? [], s.scale?.right ?? []].flat()) if (!THINGS.includes(x)) bad.push(`${n}: no thing "${x}" (${THINGS.join(", ")})`); if (s.tone && !TONE.includes(s.tone)) bad.push(`${n}: no tone "${s.tone}" (${TONE.join(", ")})`); }
-    if (s.speaker && ["footage", "end", "story", "letters"].includes(s.type)) bad.push(`${n}: "speaker" is for a scene with an animation, not for ${s.type}`);
+    if (s.type === "warrior") for (const [key, all] of [["tone", SKIES], ["shot", SHOTS]]) if (s[key] && !all.includes(s[key])) bad.push(`${n}: no ${key} "${s[key]}" (${all.join(", ")})`);
+    if (s.speaker && ["footage", "end", "story", "letters", "warrior"].includes(s.type)) bad.push(`${n}: "speaker" is for a scene with an animation, not for ${s.type}`);
     let v; if (s.type === "verse") { if (s.text || s.ref) bad.push(`${n}: a verse has no "text" and no "ref", only "ayah": the exact text is put there by itself`); else try { v = ayah(s.ayah, s.words); } catch (x) { bad.push(`${n}: ${x.message}`); } }
     if (s.from < at - 0.05 || to - s.from < 0.8) bad.push(`${n}: it overlaps the one before, or lasts less than 0.8 s`);
     if (seen(s) && !footage) bad.push(`${n}: no footage here, the source has no picture or the owner wants new visuals only`);
@@ -91,24 +92,24 @@ export function scenes(list, seconds, { footage = true, look, burned, wide } = {
   // captions already in the source are kept, and ours stay away from them: never two captions at once
   if (burned) {
     if (!Array.isArray(burned) || burned.length !== 2 || !(burned[0] >= 0 && burned[1] > burned[0] + 5 && burned[1] <= 100)) bad.push('"burned" is [top of the head, bottom of the captions], in % of the height of the source');
-    for (const s of out) { if (s.type === "footage" && !(wide ? !s.shape : s.shape === "full")) bad.push(`scene at ${s.from} s: ${wide ? "a wide source with its own captions has no shape" : 'a tall source with its own captions needs "shape": "full"'}, or they are cut`); if (s.type === "verse" && s.speaker) bad.push(`scene at ${s.from} s: a verse stands alone, the captions of the source could show it with a mistake`); if (["words", "letters", "story"].includes(s.type) && !s.speaker) bad.push(`scene at ${s.from} s: the source has its own captions, ours would look like a second edit. Keep the speaker on screen, or choose picture "New visuals" with another look and nothing of the source`); if (s.type === "words" && s.speaker) bad.push(`scene at ${s.from} s: words would repeat the captions of the source`); }
+    for (const s of out) { if (s.type === "footage" && !(wide ? !s.shape : s.shape === "full")) bad.push(`scene at ${s.from} s: ${wide ? "a wide source with its own captions has no shape" : 'a tall source with its own captions needs "shape": "full"'}, or they are cut`); if (s.type === "verse" && s.speaker) bad.push(`scene at ${s.from} s: a verse stands alone, the captions of the source could show it with a mistake`); if (["words", "letters", "story", "warrior"].includes(s.type) && !s.speaker) bad.push(`scene at ${s.from} s: the source has its own captions, ours would look like a second edit. Keep the speaker on screen, or choose picture "New visuals" with another look and nothing of the source`); if (s.type === "words" && s.speaker) bad.push(`scene at ${s.from} s: words would repeat the captions of the source`); }
   }
   if (look && !LOOKS.includes(look)) bad.push(`no look "${look}" (${LOOKS.join(", ")})`);
   if (footage && look === "speaker" && sum(free.filter(seen)) < sum(free) * 0.6) bad.push(`the speaker is on screen ${Math.round(sum(free.filter(seen)) / sum(free) * 100)}% of the time: 60% at least, add "speaker": true to scenes, or choose another look`);
   if (alone > seconds * 0.4) bad.push(`the source is alone on screen ${Math.round(alone / seconds * 100)}% of the time: 40% at most, add "speaker": true to scenes with an animation`);
-  if (seconds > 20 && new Set(out.map((s) => [s.type, s.pose && JSON.stringify(s.pose), s.do, !!s.scale, REAL.includes(s.place) && s.place].join())).size < 3) bad.push("use at least 3 different kinds of scenes");
+  if (seconds > 20 && new Set(out.map((s) => [s.type, s.shot, s.pose && JSON.stringify(s.pose), s.do, !!s.scale, REAL.includes(s.place) && s.place].join())).size < 3) bad.push("use at least 3 different kinds of scenes");
   if (bad.length) throw new Error("scenes to correct:\n- " + bad.join("\n- "));
   // every scene stands in a 3D place, never in front of an empty wall. A place that comes back is seen from the other side.
   const said = out.map((s) => s.place), used = {}; let k = Math.round(seconds * 7) % PLACES.length;
   out.forEach((s, i) => {
     if (OWN.includes(s.type) || s.place === false || (look === "clean" && !s.place) || (s.type === "footage" && s.shape === "full")) { delete s.place; return; }
-    if (!s.place) { const pool = look === "cinema" ? REAL : DRAWN; k %= pool.length; for (let n = 0; n < pool.length && (said.includes(pool[k]) || out.slice(0, i).some((x) => x.place === pool[k])); n++) k = (k + 1) % pool.length; s.place = pool[k]; k = (k + 1) % pool.length; }
+    if (!s.place) { const pool = ["cinema", "warrior"].includes(look) ? REAL : DRAWN; k %= pool.length; for (let n = 0; n < pool.length && (said.includes(pool[k]) || out.slice(0, i).some((x) => x.place === pool[k])); n++) k = (k + 1) % pool.length; s.place = pool[k]; k = (k + 1) % pool.length; }
     if (out[i - 1]?.place === s.place) bad.push(`scene at ${s.from} s: the same place twice in a row, choose another`);
     s.flip = (used[s.place] = (used[s.place] ?? -1) + 1) % 2 === 1;
   });
   if (bad.length) throw new Error("scenes to correct:\n- " + bad.join("\n- "));
   // the two colours of the brand take turns unless the edit says which
-  out.forEach((s, i) => { if (s.type === "story") s.tone ??= ["night", "sand", "green", "dawn"].filter((x) => x !== out[i - 1]?.tone)[i % 3]; else s.tone ??= i && out[i - 1].tone === "cream" ? "green" : i ? "cream" : "green"; });
+  let shots = 0; out.forEach((s, i) => { if (s.type === "warrior") { s.tone ??= SKIES[Math.floor(shots / 2) % 3]; s.shot ??= SHOTS[shots % 3]; shots++; } else if (s.type === "story") s.tone ??= ["night", "sand", "green", "dawn"].filter((x) => x !== out[i - 1]?.tone)[i % 3]; else s.tone ??= i && out[i - 1].tone === "cream" ? "green" : i ? "cream" : "green"; });
   return out;
 }
 
@@ -117,7 +118,7 @@ export function sounds(plan) {
   const all = plan.flatMap((s, i) => {
     if (s.type === "verse" || s.type === "hadith" || s.sfx === false) return [];
     const a = (n, d = 0.25) => ({ t: s.from + d, name: n }), each = (list, name) => list.map((x, k) => ({ t: x?.text !== undefined && x.at !== undefined ? x.at : s.from + 0.4 + k * 0.3, name }));
-    const own = { art: () => [a("draw")], quote: () => [a("land")], number: () => [a("count")], list: () => each(s.items, "pop"), versus: () => each([s.left, s.right], "card"), end: () => [a("drip")], letters: () => [a("page", 0.35)], story: () => (s.scale ? [...[s.scale.left ?? []].flat(), ...[s.scale.right ?? []].flat()].map((_, k) => ({ t: s.from + 0.75 + k * 0.45, name: "land" })) : s.do === "row" ? s.things.map((_, k) => ({ t: s.things_at?.[k] ?? (s.at ?? s.from + 0.5) + k * 0.45, name: "pop" })) : ["pile", "fall", "grow"].includes(s.do) ? [0.3, 0.6, 0.95, 1.3].map((d, k) => ({ t: (s.at ?? s.from + 0.5) + d, name: k % 2 ? "tick" : "drip" })) : s.do ? [{ t: s.at ?? s.from + 0.5, name: "open" }] : []).concat([s.ring ?? []].flat().filter((r) => r.at).map((r) => ({ t: r.at, name: r.do === "whole" ? "chime" : "latch" }))), part: () => PARTS[s.part].sounds?.(s) ?? [] }[s.type]?.() ?? [];
+    const own = { art: () => [a("draw")], quote: () => [a("land")], number: () => [a("count")], list: () => each(s.items, "pop"), versus: () => each([s.left, s.right], "card"), end: () => [a("drip")], letters: () => [a("page", 0.35)], warrior: () => [a("land", 0.3)], story: () => (s.scale ? [...[s.scale.left ?? []].flat(), ...[s.scale.right ?? []].flat()].map((_, k) => ({ t: s.from + 0.75 + k * 0.45, name: "land" })) : s.do === "row" ? s.things.map((_, k) => ({ t: s.things_at?.[k] ?? (s.at ?? s.from + 0.5) + k * 0.45, name: "pop" })) : ["pile", "fall", "grow"].includes(s.do) ? [0.3, 0.6, 0.95, 1.3].map((d, k) => ({ t: (s.at ?? s.from + 0.5) + d, name: k % 2 ? "tick" : "drip" })) : s.do ? [{ t: s.at ?? s.from + 0.5, name: "open" }] : []).concat([s.ring ?? []].flat().filter((r) => r.at).map((r) => ({ t: r.at, name: r.do === "whole" ? "chime" : "latch" }))), part: () => PARTS[s.part].sounds?.(s) ?? [] }[s.type]?.() ?? [];
     return [...(i ? [{ t: s.from, name: s.sfx ?? (i % 2 ? "open" : "page") }] : []), ...own];
   }).sort((x, y) => x.t - y.t);
   return all.filter((e, i) => !all.slice(0, i).some((b) => e.t - b.t < 0.16 && e.t >= b.t));
