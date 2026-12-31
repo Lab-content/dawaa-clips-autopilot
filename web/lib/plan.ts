@@ -1,5 +1,6 @@
 // When does each clip leave? Pure, shared by the screen and by the clock. Hours are Morocco time, which is UTC all year since September 2026.
 export type Cfg = { live: boolean; paused: boolean; slots: string[]; min_gap_minutes: number; catchup_hours: number; asap?: boolean };
+export const WAIT = 45 * 6e4; // a site asked to slow down: the same 45 minutes as in pipeline/prepare.py
 export type Clip = { id: string; Status: string; Slot: string; Priority: number | null; Tries: number | null; created: string; "Published at": string };
 
 export const slotTime = (s: string) => Date.parse(s + ":00Z");

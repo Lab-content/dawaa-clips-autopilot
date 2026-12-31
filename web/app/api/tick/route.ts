@@ -3,7 +3,7 @@ import { now } from "@/lib/at";
 import { hasKey } from "@/lib/auth";
 import { running, start, type Flow } from "@/lib/github";
 import { alert, configOf, infoOf, put, query, update } from "@/lib/notion";
-import { due, type Clip } from "@/lib/plan";
+import { WAIT, due, type Clip } from "@/lib/plan";
 import { sendAlerts } from "@/lib/push";
 
 export const maxDuration = 60;
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     for (const [base, rows, from, to] of [["Sources", sources, "Editing", "Ready"], ["Clips", clips, "Redoing", "To redo"]] as const)
       for (const r of rows) if (r.Status === from && Date.parse(r["Claimed until"] || "0") < t) { await update(base, r.id, { Status: to, Claim: "", "Claimed until": "" }); did.push("released"); }
     // a link typed in Notion a moment ago may still be half written
-    if (sources.some((s) => (s.Link || s.File) && (["", "New"].includes(s.Status) ? t - Date.parse(s.edited) > 6e4 : s.Status === "Preparing"))) await once("prepare");
+    if (sources.some((s) => (s.Link || s.File) && (["", "New"].includes(s.Status) ? t - Date.parse(s.edited) > (s.Error?.startsWith("Waiting") ? WAIT : 6e4) : s.Status === "Preparing"))) await once("prepare");
     const left = clips.filter((c) => c.Status === "Rendering");
     if (left.length && !(await running("render"))) for (const c of left) { const tries = (c.Tries || 0) + 1; await update("Clips", c.id, tries > 2 ? { Status: "Failed", Error: "The render stopped three times." } : { Status: "To render", Tries: tries }); c.Status = tries > 2 ? "Failed" : "To render"; }
     if (clips.some((c) => c.Status === "To render")) await once("render");

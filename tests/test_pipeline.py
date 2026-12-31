@@ -13,6 +13,36 @@ CFG = {"credit": True, "hashtags": "#one, two"}
 
 
 class Tests(unittest.TestCase):
+    def test_site_asks_to_wait(self):
+        from datetime import datetime, timedelta, timezone
+        from types import SimpleNamespace as N
+        from unittest import mock
+        from pipeline import prepare as p
+        def ago(m):
+            return (datetime.now(timezone.utc) - timedelta(minutes=m)).isoformat().replace("+00:00", "Z")
+        def row(i, link, made=5, error="", edited=5):
+            return {"id": i, "Status": "New", "Link": link, "File": "", "Tries": 0, "Error": error, "Name": "", "created": ago(made), "edited": ago(edited)}
+        y, seen, saved, told = "https://youtu.be/", [], {}, []
+        rows = [row("a", y + "a", 9), row("b", y + "b", 8), row("c", "https://tiktok.com/c", 7), row("d", y + "d", 6, "Waiting: x", 10), row("old", y + "o", 1600, "Waiting: x", 60)]
+        c = N(notion=N(query=lambda b: rows, update=lambda b, i, v: saved.setdefault(i, []).append(v)), alert=lambda *a: told.append(a))
+        def one(_, r):
+            seen.append(r["id"])
+            if "youtu" in r["Link"]:
+                raise p.Later("wait")
+        with mock.patch.multiple(p, Ctx=lambda: c, one=one), mock.patch("sys.argv", ["x"]):
+            p.main()
+            self.assertEqual(seen, ["old", "c"])  # after the first refusal YouTube is left alone; the others go on
+            self.assertEqual((saved["old"][-1]["Status"], len(told)), ("Failed", 1))
+            rows.pop()
+            seen.clear()
+            p.main()
+        self.assertEqual(seen, ["a", "c"])
+        self.assertEqual((saved["a"][-1]["Status"], saved["a"][-1]["Tries"], "b" in saved, "d" in saved), ("New", 0, False, False))
+        for t in ("Video unavailable. This content isn\u2019t available.", "HTTP Error 429: Too Many Requests"):
+            self.assertTrue(p.SLOW.search(t))
+        for t in ("Private video. Sign in", "Video unavailable. This video has been removed", "Sign in to confirm you\u2019re not a bot", "HTTP Error 404"):
+            self.assertFalse(p.SLOW.search(t))
+
     def test_cookies(self):
         good = "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1\tSID\tx"
         self.assertEqual(cookies("# something\r\n" + good + "\r\n.bank.com\tTRUE\t/\tTRUE\t1\tA\tb\r\n"), "# Netscape HTTP Cookie File\n" + good + "\n")

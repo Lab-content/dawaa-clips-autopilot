@@ -13,6 +13,7 @@ import re
 import subprocess
 import tempfile
 import time
+from datetime import datetime
 
 import requests
 
@@ -21,12 +22,24 @@ from .ctx import Ctx, clean, run_main
 from .notion import at
 
 MAX_HOURS = 4
-SITES = {"YouTube": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "YouTube, 10 minutes": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "YouTube, long": "https://www.youtube.com/watch?v=rfscVS0vtbw", "TikTok": "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+SITES = {"YouTube, 10 minutes": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "YouTube, 1 hour": "https://www.youtube.com/watch?v=kqtD5dpn9C8", "TikTok": "https://www.tiktok.com/@scout2015/video/6718335390845095173",
          "Direct file": "https://download.samplelib.com/mp4/sample-5s.mp4"}
 
 
 class Refused(RuntimeError):
     """Nothing to gain from trying again: the owner has to do something."""
+
+
+class Later(RuntimeError):
+    """The site asks to slow down. The link is good: it waits and is tried again by itself."""
+
+
+WAIT, PATIENCE = 45 * 60, 24 * 3600  # the same 45 minutes as in web/lib/plan.ts
+SLOW = re.compile(r"content isn.t available|try again later|too many requests|\b429\b|rate.?limit|failed to extract any player response", re.I)
+
+
+def age(iso):
+    return time.time() - datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
 
 def cookies(raw):
@@ -38,7 +51,7 @@ def cookies(raw):
 
 def settings(folder):
     """What yt-dlp needs here: the cookies if there are any, and a JavaScript engine for YouTube."""
-    o = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": 3, "socket_timeout": 30, "outtmpl": os.path.join(folder, "in.%(ext)s"), "merge_output_format": "mp4",
+    o = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": 3, "sleep_interval_requests": 1, "socket_timeout": 30, "outtmpl": os.path.join(folder, "in.%(ext)s"), "merge_output_format": "mp4",
          "logger": Quiet()}
     if os.environ.get("YT_COOKIES"):
         o["cookiefile"] = os.path.join(folder, "cookies.txt")
@@ -79,14 +92,16 @@ def download(url, folder, only_info=False):
                 with yt_dlp.YoutubeDL(o | ({"extractor_args": {"youtube": {"player_client": [client]}}} if client else {})) as y:
                     y.extract_info(page)
                 break
-            except yt_dlp.utils.DownloadError:
+            except yt_dlp.utils.DownloadError as e:
                 for f in glob.glob(os.path.join(folder, "in.*")):
                     os.remove(f)
-                if not tube or k == 3:
+                if not tube or k == 3 or SLOW.search(str(e)):
                     raise
     except yt_dlp.utils.DownloadError as e:
         t = re.sub(r"\x1b\[[\d;]*m", "", str(e))
-        if re.search(r"not a bot|sign in|log ?in|cookies|403|429|rate.?limit|blocked|private|unavailable|removed|empty media", t, re.I):
+        if SLOW.search(t):
+            raise Later("the site asks to wait") from None
+        if re.search(r"not a bot|sign in|log ?in|cookies|403|blocked|private|unavailable|removed|empty media", t, re.I):
             raise Refused("the site refused the download. Save the video on your device and use Upload" + (", or renew YT_COOKIES: they no longer work" if os.environ.get("YT_COOKIES") and "youtu" in url else "") + ". Detail: " + clean(t)[:200]) from None
         raise RuntimeError(t[:300]) from None
     got = [f for f in glob.glob(os.path.join(folder, "in.*")) if not f.endswith((".part", ".ytdl"))]
@@ -207,28 +222,11 @@ def one(c, r):
                                              "Creator": r["Creator"] or d.get("uploader_id") or d.get("channel") or d.get("uploader") or ""})
 
 
-def youtube():
-    """Which way of asking YouTube works from this machine: one short public video, asked in several ways."""
-    import yt_dlp
-    clients = {"usual": None, "web_safari": ["web_safari"], "mweb": ["mweb"], "tv": ["tv"], "web_embedded": ["web_embedded"]}
-    for name, client in clients.items():
-        for kind, form in {"file": "bv*[height<=720][protocol=https]+ba[protocol=https]/b[protocol=https]", "stream": "b[protocol^=m3u8][height<=720]/bv*[protocol^=m3u8][height<=720]+ba[protocol^=m3u8]"}.items():
-            with tempfile.TemporaryDirectory() as w:
-                o = settings(w) | {"format": form} | ({"extractor_args": {"youtube": {"player_client": client}}} if client else {})
-                try:
-                    with yt_dlp.YoutubeDL(o) as y:
-                        d = y.extract_info(SITES["YouTube"])
-                    print(f"  {name}, {kind}: ok ({d.get('format_id')})")
-                except Exception as e:  # noqa: BLE001
-                    print(f"  {name}, {kind}: no, {clean(e)[:160]}")
-
-
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--sites", action="store_true")
     a = a.parse_args()
     if a.sites:
-        youtube()
         for name, url in SITES.items():
             t = time.time()
             with tempfile.TemporaryDirectory() as w:
@@ -238,10 +236,18 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     print(f"{name}: no, {clean(e)[:300]}")
         return 0
-    c, n = Ctx(), {"ready": 0, "failed": 0}
+    c, n = Ctx(), {"ready": 0, "failed": 0, "waiting": 0}
     # only one of these runs exists at a time, so a source still "Preparing" was left by a run that died
     todo = [r for r in c.notion.query("Sources") if r["Status"] in ("", "New", "Preparing") and (r["Link"] or r["File"])]
+    todo = [r for r in todo if not (r["Error"].startswith("Waiting") and age(r["edited"]) < WAIT)]
+    slow = asked = False
     for r in sorted(todo, key=lambda r: r["created"]):
+        tube = bool(re.search(r"youtu\.?be", r["Link"] or ""))
+        if tube and slow:  # it asked to wait: not one more question in this run
+            continue
+        if tube and asked:
+            time.sleep(10)
+        asked = asked or tube
         tries = (r["Tries"] or 0) + 1
         try:
             if tries > 3:
@@ -249,13 +255,22 @@ def main():
             c.notion.update("Sources", r["id"], {"Status": "Preparing", "Tries": tries})
             one(c, r)
             n["ready"] += 1
+        except Later as e:
+            slow = slow or tube
+            if age(r["created"]) < PATIENCE:
+                c.notion.update("Sources", r["id"], {"Status": "New", "Tries": tries - 1, "Error": "Waiting: the site asks to slow down. Tried again by itself in about 45 minutes."})
+                n["waiting"] += 1
+                continue
+            c.notion.update("Sources", r["id"], {"Status": "Failed", "Error": "The site still refuses after a day. Save the video on your device and use Upload."})
+            n["failed"] += 1
+            c.alert("A link could not be used", f"{r['Name'] or r['Link']}: {e}, for a day already. Save the video on your device and use Upload.", "error", r["Link"])
         except Exception as e:  # noqa: BLE001  one bad link must not stop the others
             last = isinstance(e, Refused) or tries >= 3
             c.notion.update("Sources", r["id"], {"Status": "Failed" if last else "New", "Error": clean(e)[:500]})
             if last:
                 n["failed"] += 1
                 c.alert("A link could not be used", f"{r['Name'] or r['Link']}: {e}", "error", r["Link"])
-    print(f"prepare: {n['ready']} ready, {n['failed']} failed, {len(todo) - n['ready'] - n['failed']} to try again")
+    print(f"prepare: {n['ready']} ready, {n['failed']} failed, {n['waiting']} waiting, {len(todo) - n['ready'] - n['failed'] - n['waiting']} to try again")
     return 0
 
 
