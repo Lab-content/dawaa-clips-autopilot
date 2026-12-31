@@ -13,7 +13,7 @@ const ago = (s: string | null, h: number, now: string) => !!s && Date.parse(now)
 export function Settings({ d, act, say }: P) {
   const c = d.config, [v, set, clear, changed] = useDraft({ slots: c.slots.join(", "), hashtags: c.hashtags, nasheeds: c.nasheeds, min_gap_minutes: String(c.min_gap_minutes), mode: c.mode, shortest: String(c.shortest), longest: String(c.longest), clips: String(c.clips), picture: c.picture === "New visuals" ? c.picture : "With the speaker" }), [origin, setOrigin] = useState(""), [push, setPush] = useState("");
   useEffect(() => { setOrigin(location.origin); }, []);
-  const flip = (k: "hum" | "facebook" | "credit" | "trial") => act("config", { config: { [k]: !c[k] } });
+  const flip = (k: "hum" | "remind" | "facebook" | "credit" | "trial") => act("config", { config: { [k]: !c[k] } });
   async function phone() {
     if (!("PushManager" in window)) return say("On an iPhone, first add this app to the Home Screen, then open it from there.");
     setPush("…");
@@ -38,7 +38,11 @@ export function Settings({ d, act, say }: P) {
       <label className="switch">Post as trial reels<input type="checkbox" role="switch" checked={c.trial} onChange={() => flip("trial")} /></label><p className="muted small">Trial reels are shown to people who do not follow you. Instagram offers them to some accounts only; leave this off if posts fail.</p></section>
     <section className="card"><h2>Is everything connected?</h2><div className="list">{lines.map(([n, ok, t]) => <div className="item" key={n}><span className="grow">{n}<span className="muted small" style={{ display: "block", overflowWrap: "anywhere" }}>{t}</span></span><span className={`pill ${ok ? "ok" : "bad"}`}>{ok ? "OK" : "To do"}</span></div>)}</div>
       <div className="row"><button className="btn" onClick={() => act("check")}>Check Instagram and Facebook</button>{d.notion && <a className="btn" href={d.notion} target="_blank" rel="noreferrer">Open Notion</a>}</div></section>
-    <section className="card"><h2>Notifications</h2><p className="muted">{d.phones ? `${d.phones} device${d.phones > 1 ? "s" : ""} registered.` : "No device yet."}</p><div className="row"><button className="btn" disabled={!!push} onClick={phone}>Turn on for this device</button></div></section>
+    <section className="card"><h2>Notifications</h2><p className="muted">{d.phones ? `${d.phones} device${d.phones > 1 ? "s" : ""} registered.` : "No device yet."}</p><div className="row"><button className="btn" disabled={!!push} onClick={phone}>Turn on for this device</button></div>
+      <p className="muted small">On an iPhone, first add the app to the home screen (Share, then Add to Home Screen) and open it from there.</p>
+      <label className="switch">Ask me each day if there is another video<input type="checkbox" role="switch" checked={c.remind} onChange={() => flip("remind")} /></label>
+      {c.remind && <label>At what time<input type="time" value={c.remind_at} onChange={(e) => { if (e.target.value) act("config", { config: { remind_at: e.target.value } }, ""); }} /></label>}
+      <p className="muted small">Only when no link came today and nothing is on its way.</p></section>
     <section className="card"><h2>Keys for the setup</h2><p className="muted">Made for you by this app. Paste them only where docs/SETUP.md says, never in a chat.</p><Copy say={say} secret label="Address for cron-job.org, every 5 minutes" value={`${origin}/api/tick?key=${d.tick}`} /><Copy say={say} secret label="Editor key, for the Claude Code session" value={d.engine} /></section>
     <section className="card"><h2>Session</h2><div className="row"><button className="btn bad" onClick={async () => { await fetch("/api/logout", { method: "POST" }); forget(); location.reload(); }}>Sign out</button></div></section>
   </div>;

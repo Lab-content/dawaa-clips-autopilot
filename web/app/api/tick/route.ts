@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { now } from "@/lib/at";
 import { hasKey } from "@/lib/auth";
 import { running, start, type Flow } from "@/lib/github";
-import { alert, configOf, infoOf, put, query, update } from "@/lib/notion";
-import { WAIT, due, type Clip } from "@/lib/plan";
+import { archive, alert, configOf, infoOf, put, query, update } from "@/lib/notion";
+import { WAIT, ask, moving, due, type Clip } from "@/lib/plan";
 import { sendAlerts } from "@/lib/push";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
+const QUESTION = "No video today yet";
 /** The clock, called every five minutes by cron-job.org. It looks at Notion and starts only what has something to do. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -31,6 +32,12 @@ export async function GET(req: Request) {
     if (new Date().getUTCHours() >= 6 && stats.day !== day && clips.some((c) => c.Status === "Published")) { await put(system, "Info", "stats", { day }); await once("stats"); }
     const ready = sources.filter((s) => s.Status === "Ready" && t - Date.parse(s.edited) > 12 * 36e5).length;
     if (ready) await alert(system, "The editor is asleep", `${ready} source${ready > 1 ? "s have" : " has"} waited more than 12 hours. Open the Claude Code session. (${day})`, "warn");
+    // the daily question; it goes away as soon as a link comes
+    const say = ask(cfg, sources as unknown as Clip[], clips as unknown as Clip[], infoOf<{ day?: string }>(system, "remind", {}).day, t);
+    if (say !== "early") await put(system, "Info", "remind", { day });
+    const old = system.filter((r) => r.Kind === "Alert" && r.Name === QUESTION);
+    if (old.length && (!["early", "quiet"].includes(say) || moving(sources as unknown as Clip[], clips as unknown as Clip[], day))) for (const r of old) { await archive(r.id); system.splice(system.indexOf(r), 1); }
+    if (!["early", "quiet"].includes(say)) { await alert(system, QUESTION, say, "info"); did.push("asked"); }
     const sent = await sendAlerts(system, u.origin);
     if (t - Date.parse(infoOf<{ at?: string }>(system, "clock", {}).at ?? "2000-01-01") > 18e5) await put(system, "Info", "clock", { at: now() });
     return NextResponse.json({ ok: true, did, sent });

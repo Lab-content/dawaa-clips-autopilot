@@ -45,3 +45,12 @@ export function due(cfg: Cfg, clips: Clip[], now: number): { slot: string; id: s
   const got = slot && pick(clips.filter((c) => c.Status === "Queued"), slot);
   return got ? { slot: slot!, id: got.id } : null;
 }
+
+const TODAY = ["Do you have another one to send?", "One link is enough, the rest is done for you.", "Is there a dars worth sharing today?", "Paste a link and it is on its way.", "A short reminder can reach someone tonight."];
+/** Once a day, at the chosen hour: a question if no link came today and nothing is on its way. "quiet": the hour has come but there is nothing to ask. */
+export function ask(cfg: { remind: boolean; remind_at: string; paused: boolean }, sources: { Status: string; created: string }[], clips: { Status: string }[], asked: string | undefined, t: number): "early" | "quiet" | string {
+  const day = minute(t).slice(0, 10); if (!cfg.remind || cfg.paused || asked === day || minute(t).slice(11) < cfg.remind_at) return "early";
+  return moving(sources, clips, day) ? "quiet" : TODAY[Math.floor(t / 864e5) % TODAY.length];
+}
+/** Did a link come today, or is a video on its way? */
+export const moving = (sources: { Status: string; created: string }[], clips: { Status: string }[], day: string) => sources.some((s) => (s.Status !== "Archived" && s.created.slice(0, 10) === day) || ["", "New", "Preparing", "Ready", "Editing"].includes(s.Status)) || clips.some((c) => !["Published", "Removed", "Failed"].includes(c.Status));

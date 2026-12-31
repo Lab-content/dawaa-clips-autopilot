@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { links, site } from "../lib/links.ts";
-import { due, plan, slotTime, type Clip } from "../lib/plan.ts";
+import { due, plan, slotTime, type Clip, ask } from "../lib/plan.ts";
 
 const cfg = { live: true, paused: false, slots: ["12:00", "20:00"], min_gap_minutes: 60, catchup_hours: 3 };
 const c = (id: string, o: Partial<Clip> = {}): Clip => ({ id, Status: "Queued", Slot: "", Priority: null, Tries: null, created: "2027-01-01T0" + id.slice(-1) + ":00:00Z", "Published at": "", ...o });
@@ -32,3 +32,10 @@ test("fixed slot first, then never failed, then priority", () => {
   assert.deepEqual(plan(cfg, all, at("11:00"), 1).slice(0, 4).map((x) => x.id), ["a3", "a4", "a2", "a1"]);
 });
 test("links in any text, once", () => { assert.deepEqual(links("see https://youtu.be/a, https://youtu.be/a and (https://vm.tiktok.com/b)."), ["https://youtu.be/a", "https://vm.tiktok.com/b"]); assert.equal(site("https://m.facebook.com/x"), "Facebook"); });
+
+test("the daily question comes once, at its hour, and only when nothing is on its way", () => {
+  const c = { remind: true, remind_at: "19:00", paused: false }, at = (h: string) => Date.parse(`2026-12-31T${h}:00Z`), s = (Status: string, created = "2026-12-30T10:00:00Z") => ({ Status, created }), day = "2026-12-31";
+  assert.equal(ask(c, [], [], undefined, at("18:59")), "early"); assert.match(ask(c, [s("Done")], [{ Status: "Published" }], "2026-12-30", at("19:00")), /\w/); assert.notEqual(ask(c, [], [], undefined, at("19:00")), "quiet");
+  assert.equal(ask(c, [], [], day, at("20:00")), "early"); assert.equal(ask({ ...c, remind: false }, [], [], undefined, at("20:00")), "early");
+  assert.equal(ask(c, [s("Done", "2026-12-31T09:00:00Z")], [], undefined, at("19:05")), "quiet"); assert.equal(ask(c, [s("Editing")], [], undefined, at("19:05")), "quiet"); assert.equal(ask(c, [], [{ Status: "Queued" }], undefined, at("19:05")), "quiet");
+});
