@@ -14,6 +14,9 @@ class Missing(Exception):
     """A secret is not there yet: the step stops quietly, it is not a failure."""
 
 
+AUDIO = (".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4")
+
+
 def need(*names):
     gone = [k for k in names if not os.environ.get(k)]
     if gone:

@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 from .check import problems
-from .ctx import Ctx, clean, need, run_main
+from .ctx import AUDIO, Ctx, clean, need, run_main
 
 MACHINES, SHORTEST = 20, 8  # pieces at the same time, seconds in the smallest piece
 ROOT = Path(__file__).parent.parent
@@ -86,18 +86,15 @@ def draw(c, clip, i, n, dest, media):
         lock(os.path.join(w, "p.tar"), os.path.join(dest, f"{i}-{n}.bin"))
 
 
-AUDIO = (".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4")
-
-
 def nasheeds(c):
-    """The owner's nasheeds: the folder given in Settings, else dawaa-clips/hums. A folder that does not open never stops a clip."""
+    """The owner's nasheeds: the Drive folder dawaa-clips/hums and the one given in Settings. A folder that does not open never stops a clip."""
     link = re.search(r"/folders/([\w-]{15,})|^([\w-]{15,})$", c.config().get("nasheeds", "").strip())
+    found = c.drive.children(c.dir("hums"))
     try:
-        found = c.drive.children((link[1] or link[2]) if link else c.dir("hums"))
+        found = found + (c.drive.children(link[1] or link[2]) if link else [])
     except Exception as e:  # noqa: BLE001
-        print(f"the nasheed folder did not open ({type(e).__name__}), the usual hum is used")
-        c.alert("The nasheed folder does not open", "The usual hum is used. In Drive, share the folder with “Anyone with the link”, or correct the link in Settings.", "warn")
-        return []
+        print(f"the nasheed folder did not open ({type(e).__name__}), only the hums folder is used")
+        c.alert("The nasheed folder does not open", "Only the nasheeds already in dawaa-clips/hums are used. In Drive, share the folder with “Anyone with the link”, or correct the link in Settings.", "warn")
     return sorted((f for f in found if f["name"].lower().endswith(AUDIO)), key=lambda f: f["name"])
 
 

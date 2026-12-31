@@ -54,14 +54,14 @@ class Tests(unittest.TestCase):
         def ctx(link, fail=False):
             def children(i):
                 asked.append(i)
-                if fail:
+                if fail and i != "own-hums":
                     raise RuntimeError("404")
                 return [{"id": "2", "name": "b.MP3"}, {"id": "1", "name": "a.mp4"}, {"id": "3", "name": "list.txt"}]
             return N(config=lambda: {"nasheeds": link}, dir=lambda p: "own-" + p, drive=N(children=children), alert=lambda *a: told.append(a))
-        self.assertEqual([f["id"] for f in nasheeds(ctx("https://drive.google.com/drive/folders/1abcDEF_ghi-jklmnop?usp=sharing"))], ["1", "2"])
+        self.assertEqual([f["id"] for f in nasheeds(ctx("https://drive.google.com/drive/folders/1abcDEF_ghi-jklmnop?usp=sharing"))], ["1", "1", "2", "2"])
         nasheeds(ctx(""))
-        self.assertEqual(asked, ["1abcDEF_ghi-jklmnop", "own-hums"])
-        self.assertEqual((nasheeds(ctx("https://drive.google.com/drive/folders/1abcDEF_ghi-jklmnop", True)), len(told)), ([], 1))
+        self.assertEqual(asked, ["own-hums", "1abcDEF_ghi-jklmnop", "own-hums"])
+        self.assertEqual((len(nasheeds(ctx("https://drive.google.com/drive/folders/1abcDEF_ghi-jklmnop", True))), len(told)), (2, 1))
 
     def test_doubts(self):
         def w(t): return [[i, i + .5, x] for i, x in enumerate(t.split())]

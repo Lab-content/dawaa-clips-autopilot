@@ -2,6 +2,7 @@
 
   python -m pipeline.prepare               every source that waits
   python -m pipeline.prepare --sites       which sites accept a download from this machine (fixed public examples)
+  python -m pipeline.prepare --nasheeds    the links given to this run -> sound only, in the Drive folder hums
 """
 import argparse
 import base64
@@ -13,12 +14,14 @@ import re
 import subprocess
 import tempfile
 import time
+import unicodedata
 from datetime import datetime
+from pathlib import Path
 
 import requests
 
 from .check import probe, sh
-from .ctx import Ctx, clean, run_main
+from .ctx import AUDIO, Ctx, clean, run_main
 from .notion import at
 
 MAX_HOURS = 4
@@ -66,7 +69,7 @@ def settings(folder):
     return o
 
 
-def download(url, folder, only_info=False):
+def download(url, folder, only_info=False, sound=False):
     """-> (path, details). Any public page yt-dlp knows (YouTube, Instagram, TikTok, Facebook...) or a direct file."""
     import yt_dlp
     if not re.match(r"https?://", url or ""):
@@ -85,6 +88,8 @@ def download(url, folder, only_info=False):
             return None, d
         h = 1080 if (d.get("duration") or 0) <= 1200 else 720  # a long source stays light
         o["format"] = f"bv*[height<=?{h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=?{h}]+ba/b[height<=?{h}]/b/ba"
+        if sound:
+            o["format"] = "ba[ext=m4a]/ba/b"
         page, tube = d.get("webpage_url") or url, "youtube" in (d.get("extractor") or "").lower()
         # asked again from the start: YouTube refuses the file (400) when the first answer is used twice. Then in other ways, it changes often.
         for k, client in enumerate([None, "web_embedded", "tv", "mweb"] if tube else [None]):
@@ -222,10 +227,47 @@ def one(c, r):
                                              "Creator": r["Creator"] or d.get("uploader_id") or d.get("channel") or d.get("uploader") or ""})
 
 
+def nasheeds(links):
+    """Links of nasheeds, or of a shared Drive folder of them -> sound files in dawaa-clips/hums. Only numbers are printed."""
+    c, got, left = Ctx(), 0, 0
+    there = {re.sub(r"\.\w+$", "", f["name"]) for f in c.drive.children(c.dir("hums"))}
+    for k, link in enumerate(links):
+        with tempfile.TemporaryDirectory() as w:
+            try:
+                shared = re.search(r"drive\.google\.com/.*folders/([\w-]{15,})", link)
+                if shared:
+                    for i, f in enumerate(c.drive.children(shared[1])):
+                        if f["name"].lower().endswith(AUDIO) and re.sub(r"\.\w+$", "", f["name"]) not in there:
+                            path = os.path.join(w, f"{i}{os.path.splitext(f['name'])[1].lower()}")
+                            c.drive.download(f["id"], path)
+                            c.drive.upload(path, c.dir("hums"), f["name"], "audio/mpeg")
+                            got += 1
+                    continue
+                if k:
+                    time.sleep(10)
+                path, d = download(link, w, sound=True)
+                name = " ".join("".join(x if unicodedata.category(x)[0] in "LMN" or x in "()-" else " " for x in unicodedata.normalize("NFKC", d.get("title") or f"nasheed {k + 1}")).split())[:90]
+                out = os.path.join(w, "nasheed.m4a")
+                sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-vn", "-map_metadata", "-1", *(["-c:a", "copy"] if path.endswith(".m4a") else ["-c:a", "aac", "-b:a", "192k"]), out])
+                c.drive.upload(out, c.dir("hums"), name + ".m4a", "audio/mp4")
+                got += 1
+            except Exception as e:  # noqa: BLE001
+                left += 1
+                print(f"nasheed {k + 1}: no ({type(e).__name__})")
+                if isinstance(e, Later):
+                    print("the site asks to wait: start this again in an hour")
+                    break
+    print(f"nasheeds: {got} added, {left} not, {len(c.drive.children(c.dir('hums')))} in the folder")
+    return 1 if left else 0
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--sites", action="store_true")
+    a.add_argument("--nasheeds", action="store_true")
     a = a.parse_args()
+    if a.nasheeds:  # read from the event, never from the command line: this repository is public
+        return nasheeds(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]["nasheeds"].split())
     if a.sites:
         for name, url in SITES.items():
             t = time.time()
