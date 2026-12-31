@@ -1,1 +1,4 @@
-{ "name": "Dawaa Clips", "short_name": "Dawaa Clips", "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }
+{ "id": "/", "name": "Athar", "short_name": "Athar", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "background_color": "#d6f24a", "theme_color": "#d6f24a",
+  "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }],
+  "shortcuts": [{ "name": "Paste a link", "url": "/?go=Add", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }],
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } } }

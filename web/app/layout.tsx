@@ -1,10 +1,11 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight } from "next/font/google";
+import { Amiri, Readex_Pro } from "next/font/google";
 
-const tight = Inter_Tight({ subsets: ["latin"], variable: "--tight" });
-export const metadata: Metadata = { title: "Dawaa Clips", description: "From a link to a published clip", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Dawaa Clips", statusBarStyle: "default" }, robots: { index: false } };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff", colorScheme: "light" };
+const readex = Readex_Pro({ subsets: ["latin", "arabic"], variable: "--readex" });
+const amiri = Amiri({ subsets: ["arabic"], weight: "700", variable: "--amiri", preload: false });
+export const metadata: Metadata = { title: "Athar", description: "From a link to a published clip", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Athar", statusBarStyle: "default" }, robots: { index: false } };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#d6f24a", colorScheme: "light" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={tight.variable}><body>{children}</body></html>;
+  return <html lang="en" className={`${readex.variable} ${amiri.variable}`}><body>{children}</body></html>;
 }

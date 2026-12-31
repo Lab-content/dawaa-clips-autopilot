@@ -1,70 +1,77 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { links } from "@/lib/links";
 import { useStore } from "@/lib/store";
-import { AddForm } from "./add";
+import { Add } from "./add";
 import { ClipView, Clips } from "./clips";
-import { Icon } from "./icons";
-import { Links, SourceView } from "./links";
+import { Line } from "./line";
+import { Links, SourceView, making } from "./links";
+import { Phone } from "./phone";
 import { Settings } from "./settings";
-import { nb, slotName, when, type P } from "./types";
+import { Stats } from "./stats";
+import { count, dir, slotName, when, type P } from "./types";
 
-const TABS = ["Home", "Links", "Clips", "Stats"];
+const TABS: [string, string][] = [["Home", "Home"], ["Links", "Links"], ["Clips", "Clips"], ["Stats", "Stats"], ["Settings", "More"]];
+type Place = { tab: string; open: string | null };
+/** Where a notification, a shared video or an old address leads. */
+function place(q: URLSearchParams): Place { const t = q.get("go") ?? ""; return { tab: ["Add", ...TABS.map((x) => x[0])].includes(t) ? t : "Home", open: q.get("open") }; }
+
 export default function App() {
-  const [tab, setTab] = useState("Home"), [open, setOpen] = useState<string | null>(null), [toast, setToast] = useState(""), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [at, setAt] = useState<Place>({ tab: "Home", open: null }), [text, setText] = useState(""), [toast, setToast] = useState(""), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const say = useCallback((t: string) => { setToast(t); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 5000); }, []);
-  const { d, err, act, busy } = useStore(say);
-  useEffect(() => { navigator.serviceWorker?.register("/sw.js").catch(() => {}); }, []);
-  const go = useCallback((t: string) => { setOpen(null); setTab(t); scrollTo(0, 0); }, []), show = useCallback((id: string) => { setOpen(id); scrollTo(0, 0); }, []);
-  const p = { d: d!, act, show, go, say }, home = tab === "Home" && !open, src = d?.sources.find((s) => s.id === open), clip = d?.clips.find((c) => c.id === open);
-  const item = (t: string, c?: string) => <button key={t} className={c} aria-current={tab === t && !open ? "page" : undefined} onClick={() => go(t)}><Icon n={t} />{t}</button>;
+  const { d, err, act, busy } = useStore(say), { tab, open } = at;
+  const move = useCallback((p: Place) => { history.pushState({ ...history.state, ...p }, ""); setAt(p); scrollTo(0, 0); }, []);
+  const go = useCallback((t: string) => move({ tab: t, open: null }), [move]), show = useCallback((id: string) => move({ tab, open: id }), [move, tab]);
+  const arrive = useCallback((url: string) => {
+    const q = new URL(url, location.origin).searchParams, shared = links([q.get("url"), q.get("text"), q.get("title")].filter(Boolean).join(" ")), p = shared.length ? { tab: "Add", open: null } : place(q);
+    if (shared.length) setText(shared.join("\n")); setAt(p); history.replaceState({ ...history.state, ...p }, "", "/"); scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    history.scrollRestoration = "manual";
+    if (location.search) arrive(location.href); else history.replaceState({ ...history.state, tab: "Home", open: null }, "");
+    const back = (e: PopStateEvent) => { setAt({ tab: e.state?.tab ?? "Home", open: e.state?.open ?? null }); scrollTo(0, 0); }, told = (e: MessageEvent) => { if (e.data?.url) arrive(e.data.url); }, seen = () => { if (!document.hidden) (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {}); };
+    seen(); addEventListener("popstate", back); navigator.serviceWorker?.addEventListener("message", told); document.addEventListener("visibilitychange", seen);
+    return () => { removeEventListener("popstate", back); navigator.serviceWorker?.removeEventListener("message", told); document.removeEventListener("visibilitychange", seen); };
+  }, [arrive]);
+  const src = d?.sources.find((s) => s.id === open), clip = d?.clips.find((c) => c.id === open), on = src ? "Links" : clip ? "Clips" : tab === "Add" ? "Home" : tab, p = { d: d!, act, show, go, say };
+  const paste = async () => { navigator.vibrate?.(12); const t = await navigator.clipboard?.readText?.().catch(() => "") ?? "", n = links(t); if (n.length) setText(n.join("\n")); go("Add"); };
+  const deep = !!(src || clip || tab === "Add");
   return (
-    <div className="shell">
-      <div className={`wash ${busy ? "on" : ""}`} aria-hidden="true" />
-      <header className={`top ${home ? "home" : ""}`}>{home ? <p className="label">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</p> : <h1>{src ? "Link" : clip ? "Clip" : tab}</h1>}
-        {open ? <button className="btn" onClick={() => setOpen(null)}><Icon n="back" />Back</button> : <button className="btn icon set" aria-label={tab === "Settings" ? "Close settings" : "Settings"} onClick={() => go(tab === "Settings" ? "Home" : "Settings")}><Icon n={tab === "Settings" ? "x" : "Settings"} /></button>}</header>
-      {(err || d?.error) && <p className="alert error" role="alert" style={{ marginBottom: 24 }}><span className="grow">{err || d?.error}</span></p>}
-      {d && d.missing.length > 0 && tab !== "Settings" && <div className="alert warn" style={{ marginBottom: 24 }}><span className="grow">Setup is not finished: {d.missing.join(", ")} missing in Vercel.</span></div>}
-      <main className="view" key={open ?? tab}>{!d ? !err && <div className="stack" role="status" aria-label="Loading"><div className="bone" style={{ height: 320 }} /><div className="bone" style={{ height: 180 }} /></div>
-        : src ? <SourceView s={src} {...p} /> : clip ? <ClipView c={clip} {...p} /> : tab === "Home" ? <Home {...p} /> : tab === "Links" ? <Links {...p} /> : tab === "Clips" ? <Clips {...p} /> : tab === "Stats" ? <Stats {...p} /> : <Settings {...p} />}</main>
-      <nav aria-label="Sections"><span className="brand"><img src="/mark.svg" alt="" />Dawaa Clips</span>{TABS.map((t) => item(t))}{item("Settings", "set")}</nav>
+    <div className={`shell ${busy ? "busy" : ""}`}>
+      <Line />
+      {deep && <button className="back" onClick={() => { if (history.length > 1) history.back(); else go("Home"); }}>Back</button>}
+      <main className="view" key={open ?? tab}>
+        {!d ? <div className="stage"><h1 data-l="top">{err ? "No connection" : "Athar"}</h1><p role="status">{err || "One moment"}</p><div className="wave" data-l="wave" data-at={1} data-live={!err} /></div>
+          : src ? <SourceView s={src} {...p} /> : clip ? <ClipView c={clip} {...p} /> : tab === "Home" ? <Home {...p} paste={paste} /> : tab === "Add" ? <Add {...p} text={text} setText={setText} /> : tab === "Links" ? <Links {...p} paste={paste} /> : tab === "Clips" ? <Clips {...p} /> : tab === "Stats" ? <Stats {...p} /> : <Settings {...p} />}
+      </main>
+      {d && (err || d.error || d.missing.length > 0) && <p className="trouble" role="alert">{err || d.error || `Setup is not finished: ${d.missing.join(", ")} missing in Vercel.`}</p>}
+      <nav aria-label="Sections" style={{ "--i": TABS.findIndex((t) => t[0] === on) } as React.CSSProperties}><i className="under" aria-hidden="true" />{TABS.map(([t, name]) => <button key={t} aria-current={on === t ? "page" : undefined} onClick={() => go(t)}>{name}</button>)}</nav>
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }
 
-function Home(p: P) {
-  const { d, act, show, go } = p, n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`, is = (...s: string[]) => d.clips.filter((c) => s.includes(c.Status)).length;
-  const bad = is("Failed") + d.sources.filter((s) => s.Status === "Failed").length, yes = is("To approve"), work = is("To render", "Rendering", "To redo", "Redoing") + d.sources.filter((s) => ["New", "", "Preparing", "Ready", "Editing"].includes(s.Status)).length, next = d.plan[0], name = (id: string | null) => d.clips.find((c) => c.id === id)?.Name;
-  const big = yes ? `${n(yes, "clip waits", "clips wait")} for your yes` : bad ? `${n(bad, "thing needs", "things need")} your help` : work ? `${n(work, "video is", "videos are")} on the way` : is("Queued") ? "Everything is ready to post" : "Paste a link to begin";
-  const week = new Date(Date.parse(d.now) - 7 * 864e5).toISOString(), cells: [string, number, string][] = [["Links waiting", d.sources.filter((s) => ["New", "", "Preparing", "Ready", "Editing"].includes(s.Status)).length, "Links"], ["In the making", is("To render", "Rendering", "To redo", "Redoing"), "Clips"], ["In the queue", is("Queued"), "Clips"], ["Posted this week", d.clips.filter((c) => c.Status === "Published" && c["Published at"] >= week).length, "Stats"], ["Posted in total", is("Published"), "Stats"]];
-  return (
-    <div className="stack">
-      <section className="hero"><h1>{big}</h1><ul>
-        <li><Icon n="clock" /><span className="cut" dir="auto">{next ? `${slotName(next.slot)} · ${name(next.id) ?? "no clip ready"}` : d.config.asap ? "The next clip leaves as soon as it is ready" : "No posting time"}</span></li>
-        <li><Icon n="live" /><span>{d.config.paused ? "Posting is paused" : d.config.live ? "Live is on: clips post by themselves" : "Live is off: nothing is posted"}</span></li></ul>
-        {(yes > 0 || bad > 0) && <div className="row"><button className="btn main" onClick={() => go(yes || is("Failed") ? "Clips" : "Links")}>{yes ? "Watch them" : "See what happened"}</button><button className="btn" onClick={() => go("Links")}>See the links</button></div>}</section>
-      <AddForm {...p} />
-      <div className="two">
-        <section className="card"><h2>Posting</h2>
-          <label className="switch">Live: clips really go online<input type="checkbox" role="switch" checked={d.config.live} onChange={(e) => { if (!e.target.checked || confirm("Turn Live on? Clips in the queue will be posted by themselves on Instagram and Facebook.")) act("config", { config: { live: !d.config.live } }, d.config.live ? "Live is off." : "Live is on."); }} /></label>
-          <label className="switch">Post as soon as a clip is ready<input type="checkbox" role="switch" checked={d.config.asap} onChange={() => act("config", { config: { asap: !d.config.asap } })} /></label>
-          <label className="switch">Ask me before each post<input type="checkbox" role="switch" checked={d.config.approve} onChange={() => act("config", { config: { approve: !d.config.approve } })} /></label>
-          <label className="switch">Pause<input type="checkbox" role="switch" checked={d.config.paused} onChange={() => act("config", { config: { paused: !d.config.paused } }, d.config.paused ? "Posting goes on." : "Posting is paused.")} /></label></section>
-        <section className="card"><h2>Next posts</h2>{!d.plan.length && <p className="muted">Nothing waits. The next clip leaves as soon as it is ready.</p>}<div className="list">{d.plan.slice(0, 5).map((s) => s.id ? <button className="item" key={s.slot} onClick={() => show(s.id!)}><span className="muted num" style={{ width: 118 }}>{slotName(s.slot)}</span><span className="grow cut" dir="auto">{name(s.id)}</span></button>
-          : <div className="item" key={s.slot}><span className="muted num" style={{ width: 118 }}>{slotName(s.slot)}</span><span className="muted">Free</span></div>)}</div></section>
-      </div>
-      <div className="stats">{cells.map(([t, v, to]) => <button key={t} className={v ? "" : "zero"} onClick={() => go(to)}><b>{v}</b><span>{t}</span></button>)}</div>
-      <section className="card"><h2>Messages</h2>{!d.alerts.length && <p className="muted">Nothing to report.</p>}
-        {d.alerts.map((a) => <div key={a.id} className={`alert ${a.Level}`}><div className="grow"><strong>{a.Name}</strong><div dir="auto">{a.Text}</div><span className="muted small">{when(a.created)}</span>{/^https:/.test(a.Link ?? "") && <> · <a href={a.Link} target="_blank" rel="noreferrer">Open</a></>}</div>
-          <button className="x" aria-label={`Clear: ${a.Name}`} onClick={() => act("dismiss", { id: a.id }, "")}><Icon n="x" /></button></div>)}</section>
-    </div>
-  );
-}
-
-function Stats({ d, show }: P) {
-  const pub = d.clips.filter((c) => c.Status === "Published"), mid = (k: string) => { const v = pub.map((c) => c[k]).filter((x) => typeof x === "number").sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
-  if (!pub.length) return <p className="muted">The numbers appear here the day after the first post.</p>;
-  return <div className="stack"><div className="stats">{["Views", "Likes", "Shares", "Saves"].map((k) => <button key={k} disabled><b>{nb(mid(k))}</b><span>{k}, middle clip</span></button>)}<button disabled><b>{mid("Kept %") === null ? "–" : mid("Kept %") + "%"}</b><span>Watched on average</span></button></div>
-    <section className="card"><h2>Every post</h2><div className="scroll"><table><thead><tr><th>Clip</th><th>Views</th><th>Likes</th><th>Shares</th><th>Saves</th><th>Watched</th></tr></thead><tbody>{[...pub].sort((a, b) => String(b["Published at"]).localeCompare(a["Published at"])).map((c) => <tr key={c.id}><td><a href="#" onClick={(e) => { e.preventDefault(); show(c.id); }} dir="auto">{c.Name}</a><div className="muted small">{when(c["Published at"])}</div></td>
-      <td>{nb(c.Views)}</td><td>{nb(c.Likes)}</td><td>{nb(c.Shares)}</td><td>{nb(c.Saves)}</td><td>{c["Kept %"] ? c["Kept %"] + "%" : "–"}</td></tr>)}</tbody></table></div></section></div>;
+function Home({ d, act, show, go, say, paste }: P & { paste: () => void }) {
+  const is = (...s: string[]) => d.clips.filter((c) => s.includes(c.Status)).length, waiting = d.sources.filter((s) => making(s.Status)).length, bad = is("Failed") + d.sources.filter((s) => s.Status === "Failed").length, yes = is("To approve"), work = is("To render", "Rendering", "To redo", "Redoing") + waiting;
+  const next = d.plan.find((x) => x.id), name = (id: string | null) => d.clips.find((c) => c.id === id)?.Name;
+  const big = yes ? `${count(yes, "clip waits", "clips wait")} for your yes` : bad ? `${count(bad, "thing needs", "things need")} your help` : work ? `${count(work, "video is", "videos are")} on the way` : is("Queued") ? "Ready to post" : "Paste a link";
+  const week = new Date(Date.parse(d.now) - 7 * 864e5).toISOString(), cells: [string, number, string][] = [["Links waiting", waiting, "Links"], ["In the making", is("To render", "Rendering", "To redo", "Redoing"), "Clips"], ["In the queue", is("Queued"), "Clips"], ["Posted this week", d.clips.filter((c) => c.Status === "Published" && c["Published at"] >= week).length, "Stats"], ["Posted in total", is("Published"), "Stats"]];
+  const flip = (k: "asap" | "approve") => act("config", { config: { [k]: !d.config[k] } });
+  return <>
+    <div className="stage tall"><h1>{big}</h1>
+      <p data-l="top">{(yes > 0 || bad > 0) ? <button className="link" onClick={() => go(yes || is("Failed") ? "Clips" : "Links")}>{yes ? "Watch them" : "See what happened"}</button> : d.config.paused ? "Posting is paused" : !d.config.live ? "Live is off, nothing is posted" : next ? <>Next post {slotName(next.slot)}</> : "It goes out as soon as it is ready"}</p>
+      <button className="dot" data-l="dot" onClick={paste}>Paste</button></div>
+    <div className="rest">
+      <Phone d={d} say={say} home />
+      <div className="stats">{cells.map(([t, v, to]) => <button key={t} onClick={() => go(to)}><b>{v}</b><span>{t}</span></button>)}</div>
+      <section><h2>Next posts</h2>{!d.plan.length ? <p>Nothing waits. The next clip leaves as soon as it is ready.</p> : <div className="list">{d.plan.slice(0, 5).map((s) => s.id ? <button className="item" key={s.slot} onClick={() => show(s.id!)}><span className="time">{slotName(s.slot)}</span><span className="grow cut" dir="auto">{name(s.id)}</span></button> : <div className="item" key={s.slot}><span className="time">{slotName(s.slot)}</span><span>Free</span></div>)}</div>}</section>
+      <section><h2>Posting</h2>
+        <label className="switch">Live, clips really go online<input type="checkbox" role="switch" checked={d.config.live} onChange={(e) => { if (!e.target.checked || confirm("Turn Live on? Clips in the queue will be posted by themselves on Instagram and Facebook.")) act("config", { config: { live: !d.config.live } }, d.config.live ? "Live is off." : "Live is on."); }} /></label>
+        <label className="switch">Post as soon as a clip is ready<input type="checkbox" role="switch" checked={d.config.asap} onChange={() => flip("asap")} /></label>
+        <label className="switch">Ask me before each post<input type="checkbox" role="switch" checked={d.config.approve} onChange={() => flip("approve")} /></label>
+        <label className="switch">Pause<input type="checkbox" role="switch" checked={d.config.paused} onChange={() => act("config", { config: { paused: !d.config.paused } }, d.config.paused ? "Posting goes on." : "Posting is paused.")} /></label></section>
+      <section><h2>Messages</h2>{!d.alerts.length && <p>Nothing to report.</p>}
+        {d.alerts.map((a) => <div key={a.id} className={`alert ${a.Level}`}><div className="grow"><strong>{a.Name}</strong><div dir={dir(a.Text)}>{a.Text}</div><span className="small">{when(a.created)}</span>{/^https:/.test(a.Link ?? "") && <> <a href={a.Link} target="_blank" rel="noreferrer">Open</a></>}</div><button className="link" aria-label={`Clear: ${a.Name}`} onClick={() => act("dismiss", { id: a.id }, "")}>Clear</button></div>)}</section>
+    </div></>;
 }

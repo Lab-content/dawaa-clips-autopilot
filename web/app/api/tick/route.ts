@@ -4,12 +4,12 @@ import { hasKey } from "@/lib/auth";
 import { running, start, type Flow } from "@/lib/github";
 import { archive, alert, configOf, infoOf, put, query, update } from "@/lib/notion";
 import { WAIT, ask, moving, due, type Clip } from "@/lib/plan";
+import { QUESTION } from "@/lib/note";
 import { sendAlerts } from "@/lib/push";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-const QUESTION = "No video today yet";
 /** The clock, called every five minutes by cron-job.org. It looks at Notion and starts only what has something to do. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     const old = system.filter((r) => r.Kind === "Alert" && r.Name === QUESTION);
     if (old.length && (!["early", "quiet"].includes(say) || moving(sources as unknown as Clip[], clips as unknown as Clip[], day))) for (const r of old) { await archive(r.id); system.splice(system.indexOf(r), 1); }
     if (!["early", "quiet"].includes(say)) { await alert(system, QUESTION, say, "info"); did.push("asked"); }
-    const sent = await sendAlerts(system, u.origin);
+    const sent = await sendAlerts(system, clips, u.origin);
     if (t - Date.parse(infoOf<{ at?: string }>(system, "clock", {}).at ?? "2000-01-01") > 18e5) await put(system, "Info", "clock", { at: now() });
     return NextResponse.json({ ok: true, did, sent });
   } catch (e) { return NextResponse.json({ error: (e as Error).message.slice(0, 200) }, { status: 502 }); }

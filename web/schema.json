@@ -17,6 +17,6 @@
   },
   "defaults": {
     "live": false, "paused": false, "approve": false, "asap": true, "facebook": true, "trial": false, "credit": true, "slots": ["12:00", "20:00"], "min_gap_minutes": 60, "catchup_hours": 3,
-    "hashtags": "", "mode": "Best parts", "shortest": 45, "longest": 90, "clips": 3, "picture": "With the speaker", "hum": true, "nasheeds": "", "remind": true, "remind_at": "19:00"
+    "hashtags": "", "mode": "Best parts", "shortest": 45, "longest": 90, "clips": 3, "picture": "With the speaker", "hum": true, "nasheeds": "", "remind": true, "remind_at": "19:00", "tell_ready": true, "tell_posted": true
   }
 }
