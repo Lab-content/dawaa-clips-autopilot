@@ -72,8 +72,18 @@ def download(url, folder, only_info=False):
             return None, d
         h = 1080 if (d.get("duration") or 0) <= 1200 else 720  # a long source stays light
         o["format"] = f"bv*[height<=?{h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=?{h}]+ba/b[height<=?{h}]/b/ba"
-        with yt_dlp.YoutubeDL(o) as y:
-            y.process_ie_result(d, download=True)
+        page, tube = d.get("webpage_url") or url, "youtube" in (d.get("extractor") or "").lower()
+        # asked again from the start: YouTube refuses the file (400) when the first answer is used twice. Then in other ways, it changes often.
+        for k, client in enumerate([None, "web_embedded", "tv", "mweb"] if tube else [None]):
+            try:
+                with yt_dlp.YoutubeDL(o | ({"extractor_args": {"youtube": {"player_client": [client]}}} if client else {})) as y:
+                    y.extract_info(page)
+                break
+            except yt_dlp.utils.DownloadError:
+                for f in glob.glob(os.path.join(folder, "in.*")):
+                    os.remove(f)
+                if not tube or k == 3:
+                    raise
     except yt_dlp.utils.DownloadError as e:
         t = re.sub(r"\x1b\[[\d;]*m", "", str(e))
         if re.search(r"not a bot|sign in|log ?in|cookies|403|429|rate.?limit|blocked|private|unavailable|removed|empty media", t, re.I):
