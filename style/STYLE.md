@@ -2,38 +2,107 @@
 
 Every session reads this file before it edits, and every correction from the owner ends up here as a rule. This repository is public: rules and looks only, never the text, name or link of a real clip.
 
-## The look
+## The five looks
 
-**Not decided yet.** `starter/` is a neutral placeholder. When the owner gives the design, make a new folder `style/<name>/template.html`, describe it here, and make it the style to use.
+The sound is the original. The picture is **always a new edit**: the source is never given back as it was. Every edit project has a `look`. Choose the one that suits the source, unless the owner's notes say which. One main look per clip; a scene of another look may come in when the words ask for it. Two clips from the same source can have different looks.
 
-Style to use: `starter`
+| `look` | When | What it is |
+|---|---|---|
+| `cinema` | **the owner's best style, the usual choice for a voice alone** | real footage, dark and calm, with the words written large on it, mixed with `letters` scenes in cream and green, `verse` scenes, and the mark at the end. About half footage, half letters and verses |
+| `speaker` | **loved too, the usual choice when the speaker is filmed** and well lit | the speaker stays on screen, our animation is beside him: `footage` with `shape: "full"` and an `art` or `text` above his head, then scenes with `"speaker": true` (animation above, speaker below). He is seen at least 60% of the time |
+| `clean` | **loved too**: advice in steps, a list, a comparison, an explanation | Deep green and cream take turns, thin gold rings, large words, one line drawing at a time, a lot of empty space. No place behind |
+| `story` | a story, a comparison, a warning, an image of the heart | one person without a face on one line of ground. A ring of light, coins, a scale, rain act out the words, which build up at the top |
+| `letters` | a hadith read aloud, a short strong sentence | nothing but beautiful letters: stretched, with a floating shadow, small sparks |
 
-| | |
+Colours: deep green `#0e3b2e`, cream `#f5efe0`, gold `#c9a35b`. Fonts: Readex Pro, Amiri for large letters, Amiri Quran for verses only. The next scene opens like a ring on water. Never neon, emojis, shake, flicker or a sudden zoom.
+
+## Scenes
+
+All have `type`, `from`, `to`.
+
+| Scene | Fields |
 |---|---|
-| Colours | to decide |
-| Fonts | Readex Pro (Arabic and Latin), to confirm |
-| Text on screen | the words as they are said, the current one in colour |
-| Original video | in a card under the title |
-| Sound only | large words, no card |
-| Movement, rhythm | to decide |
+| `words` | the captions alone, very large. Good for the first second |
+| `footage` | the source. `shape`: nothing, `circle`, `strip` or `full` (with `art`, `text` and `y` for the note); `focus`: `"50% 30%"`; `zoom`: 1 to 1.6 |
+| `art` | `art`: `steps drop path sprout tree sunrise moon mountain rain door book heart scale hourglass key sea stars bird`; `text` optional |
+| `quote` | `text`, `ref` and `art` optional. Hides the captions |
+| `list` | `items`: texts, or `{ "text": "…", "at": 12.4 }` to appear with the voice; `text` as a heading |
+| `versus` | `left`, `right`: a text or `{ "text": "…", "art": "…", "at": 8.1 }` |
+| `number` | `number`, `label` |
+| `part` | a component of `style/athar/parts/`: `"part": "journey"` with `stops`, `"part": "days"` |
+| `story` | `pose`: `stand walk reach dua sad kneel kneeldua sujood`, or a list `[{ "do": "stand" }, { "do": "kneeldua", "at": 15.6 }]`, or `false`; `ring`: `whole broken none`, same form; `things`: `coin heart house book crown star date drop lamp stone seed`; `do`: `gather scatter pile grow fall row`; `scale`: `{ "left": ["heart"], "right": ["coin"] }` with `heavy`: `left right even`; `rain`: true; `tone`: `night green slate dawn sand`; `at` |
+| `letters` | the words of the voice in large letters. `tone`: `cream` or `green` |
+| `verse` | `ayah`: `"2:153"` or `"94:5-6"`; `words`: `[7, 10]` for a passage. Nothing else |
+| `hadith` | `text`, `ref`, `source` (the page where you read it) |
+| `end` | the mark, `text` optional. The last 1.5 to 2.5 s, only if the voice is finished or fading |
+
+Any scene can also have `place` (what is behind it), `speaker`, `tone`, `sfx` (`false` for none), `say_y` (height of the captions; `say_y` on the edit does it everywhere). `key` on the edit is a list of words to keep in gold.
+
+**Places** are filmed once and used again by every clip. 3D: `alley courtyard desert door garden library mountain prayerhall rain rooftop sea well`. Real footage: the names and what they show are in `style/athar/clips.json`. `clean` has none unless you ask; the other looks choose one by themselves, but choose it yourself: it must fit the words. The same place never comes twice in a row.
+
+**Reuse first.** Look in `parts/`, `places/`, `art.js`, `story.js` and `clips.json` before making anything. If an idea needs something new, add it there under a general name, with no word of the clip, check it with `--stills`, commit and push: the next clips have it too.
+
+**New footage.** Best: a moment of the source itself. Else a clip whose page says it is free to use: Pexels (`"pexels": number`), or any direct file with `"url"` (Pixabay, Mixkit, Coverr, Wikimedia Commons, Internet Archive). A video found on Pinterest or Google belongs to someone: use it only if its page allows it. Look at the whole clip first: decent clothing, no music scene, no brand, nothing that contradicts the words. Never someone's face under words about a sin.
+
+## A source that already has captions
+
+Look at a few frames first. **Never two captions at once: the clip must look made once.** Two ways, choose one for the entire clip:
+
+1. **Keep theirs** (readable, correct, in good taste): `look: "speaker"` and `"burned": [19, 62]` on the edit: the top of the head and the bottom of their captions, in % of the height of the source. Ours are switched off, theirs stay complete inside the safe area, and only our animation is added above the speaker. No `words`, `letters` or `story` scene. A tall source uses `footage` with `shape: "full"`, a wide one `footage` without `shape`. What we write never repeats their words. A recited ayah still needs its own `verse` scene without the speaker, so that no mistake of theirs is shown.
+2. **Leave their picture out** (ugly, wrong, half hidden, words over the face, a repost full of logos): `picture: "New visuals"` with `look: "cinema"`, only our words.
+
+If you hesitate, choose the second.
+
+## Rhythm
+
+- Something new appears every 1 to 2.5 s, exactly when the voice says it. 8 s in one scene is refused (12 s in a clip over 3 minutes, 20 s for a verse).
+- The source alone is on screen 40% of the time at most, never two pieces in a row. No blurred copy, no logo or text of someone else in view if a `focus` or a `zoom` can leave it out.
+- With `picture: "New visuals"`, or a source with no picture, no footage of the source at all.
+- Choose the scene by its meaning: a comparison is `versus` or a scale, steps are a `list` or a `journey`, an amount is a `number` or a pile. At least 3 kinds in a clip over 20 s.
+- One idea on the screen at a time. Nothing touches, overlaps or is cut off: `--stills` and `--check` say where.
+- What is written in a scene is short (2 to 7 words) and says the idea. It does not repeat the captions word for word.
+
+## The Qur'an
+
+**Not one letter may be wrong.** The text comes only from the verified copy in `style/quran/`, with its sura and its number. It is never typed, and never taken from the transcription.
+
+- `ayat.txt` in the job folder says which ayat are recited and when. It can miss a short or badly heard one: read the transcript and look for them too.
+- `node studio/quran.mjs 2:153` shows the ayah, its reference and the number of each word. Compare with what is recited, then cover that moment with a `verse` scene. A long one: several `verse` scenes in a row with `words`, cut at a pause mark.
+- In a caption write `{{2:153}}` or `{{2:153 7-10}}`: it becomes the exact text with its reference.
+- `--check` refuses a recitation shown as captions, a wrong ayah, and a verse typed by hand. If it is wrong about a sentence that is not a recitation, put its time in `not_verse`. Never use this to get a real verse through.
+- If you cannot tell which ayah it is, choose another part. A translation is said to be one ("meaning"), never shown as the Qur'an.
+- No sound effect and no hum under a recitation. A recitation outside a `verse` scene goes in `quiet`: `[[12, 19.5]]`.
+
+## Other religious words
+
+- A hadith on screen: `hadith`, with the text and the reference read on a known site (dorar.net, sunnah.com), whose address goes in `source`. Not certain of it, or known as weak: do not write it large, choose another part.
+- Never cut a verse, a hadith or a ruling away from what limits or explains it. Say in `note` when a scholar's opinion is presented.
+- No picture for God, an angel, a prophet or a companion, not even the person of `story`: in their stories use objects, places, light and words.
+
+## Sound
+
+- The original voice stays as it is: cut and level it, never change its speed or pitch, never add a voice.
+- **No music.** Short recorded sounds come by themselves on what appears.
+- If the source has nothing behind the voice, a soft hum (a human voice, no instrument) is put about 10 dB under it. It is chosen by listening to the pauses; `hum: true` or `false` decides otherwise. The owner's own hums, in the Drive folder `hums`, are used first.
 
 ## Always
 
-- The original voice stays as it is: cut and level it, never change its speed or pitch, never add a voice. Music only if the owner asks.
 - No cut in the middle of a word or an idea. A cut must never change what the speaker means.
 - The first second already says why to stay. No intro, no logo first.
 - Text stays out of the top 220 px, the bottom 420 px and the right 120 px: Instagram's buttons are there.
-- One idea on the screen at a time. Text is large enough for a phone held at arm's length.
+- Text is large enough for a phone held at arm's length.
 
 ## Rules learned from corrections
 
-_None yet. One line each: date, rule._
+- Three looks are loved, in this order: `cinema` (real footage, large letters, exact verses), `speaker` (the animation above, the speaker below), `clean` (green and cream). Keep them as they are; `story` only when the words are a story or the notes ask for it.
+- Stretched Arabic letters with a soft floating shadow are loved.
+- The Qur'an from a verified source only, with its reference.
 
 ## How a template works
 
 `style/<name>/template.html` is a 1080×1920 web page. No network: fonts and images live in `style/`.
 
 - `window.setup(data)` runs once. `window.draw(seconds)` must show the exact picture of that moment and depend on nothing else (no CSS animation, no timer): frames are drawn in any order on several pages.
-- An `<img id="source">` receives the frame of the original video by itself.
-- `data` has everything in the edit project, plus `words` and `lines` (with `from` and `to` in the finished clip), `seconds`, `picture` (is there a source video), and `rtl`.
-- Anything more a design needs (scenes, icons, big numbers) goes in the edit project as `scenes`, with a time for each.
+- `window.check()` says what touches, leaves the safe area or is cut off in the scene shown.
+- The frames of the source are at `/frames/NNNNNN.jpg`, those of a place at `/places/<name>/NNNN.jpg`.
+- `data` has everything in the edit project, `scenes` without holes, plus `words` and `lines` (with `from` and `to` in the finished clip), `seconds`, `picture` (is there a source video), and `rtl`.

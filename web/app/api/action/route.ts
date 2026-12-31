@@ -4,7 +4,7 @@ import { guard } from "@/lib/auth";
 import { find, dir } from "@/lib/drive";
 import { archive, configOf, create, DEFAULTS, get, put, query, update, type Config } from "@/lib/notion";
 import { start } from "@/lib/github";
-import { addLinks, between, choices, kick } from "@/lib/sources";
+import { addLinks, between, choices, kick, range } from "@/lib/sources";
 
 export const maxDuration = 60;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -58,7 +58,7 @@ const ACTIONS: Record<string, (b: Body) => Promise<object | void>> = {
     for (const k of Object.keys(DEFAULTS) as (keyof Config)[]) if (k in b.config && typeof b.config[k] === typeof DEFAULTS[k]) Object.assign(c, { [k]: b.config[k] });
     c.slots = [...new Set(c.slots)].filter((s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s)).sort();
     if (!c.slots.length) throw new Say("Give at least one hour, for example 12:00.");
-    c.min_gap_minutes = between(c.min_gap_minutes, 30, 1440)!; c.catchup_hours = between(c.catchup_hours, 1, 12)!; c.seconds = between(c.seconds, 5, 900)!; c.clips = between(c.clips, 1, 20)!;
+    c.min_gap_minutes = between(c.min_gap_minutes, 30, 1440)!; c.catchup_hours = between(c.catchup_hours, 1, 12)!; [c.shortest, c.longest] = range(c.shortest, c.longest); c.clips = between(c.clips, 1, 20)!;
     await put(rows, "Setting", "settings", c);
   },
   async dismiss(b) { const a = await get("System", b.id); if (a.Kind === "Alert") await archive(a.id); },

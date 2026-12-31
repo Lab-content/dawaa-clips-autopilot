@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Shows one place at one moment: window.view(name, seconds). Used by studio/places.mjs, which keeps the result as a film.
+import { THREE, reseed } from "./kit3d.js"; const q = new URLSearchParams(location.search), W = +q.get("w"), H = +q.get("h"), SEC = 13, U = 77, EYE = 5.1, FOV = 58, D = 960 / U / Math.tan((FOV * Math.PI) / 360);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const cam = new THREE.PerspectiveCamera(FOV, W / H, 1, 260); let now, S, A, P;
+window.view = async (name, t) => {
+  if (now !== name) { P = (await import(`./places/${name}.js`)).default; reseed(11 + [...name].reduce((n, c) => n + c.charCodeAt(0), 0) * 97); S = new THREE.Scene(); A = []; P.make(S, A); now = name; r.shadowMap.needsUpdate = true; }
+  const k = t / SEC, [a0, a1, y0 = 0, y1 = 0, d0 = 1, d1 = 1] = P.cam, a = a0 + (a1 - a0) * k, d = D * (d0 + (d1 - d0) * k), look = P.look ?? EYE; A.forEach((f) => f(t)); r.toneMappingExposure = P.exposure ?? 1.15;
+  cam.position.set(Math.sin(a) * d, EYE + y0 + (y1 - y0) * k, Math.cos(a) * d); cam.lookAt(0, look, 0); r.render(S, cam); return document.getElementById("c").toDataURL("image/jpeg", .93).split(",")[1];
+}; window.ready = true;
+</script>

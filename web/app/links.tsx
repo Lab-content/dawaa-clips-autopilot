@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { site } from "@/lib/links";
 import { useDraft } from "@/lib/store";
-import { Choices, type Choice } from "./add";
+import { Choices, span, type Choice } from "./add";
 import { long, tone, type P, type Row } from "./types";
 
 const SAY: Record<string, string> = { "": "Waiting", New: "Waiting", Preparing: "Downloading and writing down the words", Ready: "Waiting for the editor", Editing: "Being edited", Done: "Done", Failed: "Failed", Archived: "Removed" };
-const pc = (s: Row, d: P["d"]) => ((s.Mode || d.config.mode) === "Full audio" ? "full audio" : `${s.Clips || d.config.clips} × ${s.Seconds || d.config.seconds} s`);
+const pc = (s: Row, d: P["d"]) => ((s.Mode || d.config.mode) === "Full audio" ? "whole audio" : `${s.Clips || d.config.clips} × ${span(s.Shortest || d.config.shortest, s.Longest || d.config.longest)}`);
 
 export function Links({ d, show, go }: P) {
   const [old, setOld] = useState(false), list = d.sources.filter((s) => old || s.Status !== "Archived");
@@ -17,7 +17,7 @@ export function Links({ d, show, go }: P) {
 }
 
 export function SourceView({ s, d, act, show }: P & { s: Row }) {
-  const c = d.config, [v, set, clear, changed] = useDraft<Choice>({ mode: s.Mode || c.mode, seconds: s.Seconds || c.seconds, clips: s.Clips || c.clips, picture: s.Picture || c.picture, notes: s.Notes || "" }), made = d.clips.filter((x) => x.Source === s.id), busy = ["Preparing", "Editing"].includes(s.Status), over = ["Done", "Failed", "Archived"].includes(s.Status);
+  const c = d.config, [v, set, clear, changed] = useDraft<Choice>({ mode: s.Mode || c.mode, shortest: s.Shortest || c.shortest, longest: s.Longest || c.longest, clips: s.Clips || c.clips, picture: (s.Picture || c.picture) === "New visuals" ? "New visuals" : "With the speaker", notes: s.Notes || "" }), made = d.clips.filter((x) => x.Source === s.id), busy = ["Preparing", "Editing"].includes(s.Status), over = ["Done", "Failed", "Archived"].includes(s.Status);
   return <div className="stack">
     <section className="card"><div className="row spread"><h2 className="grow" dir="auto" style={{ overflowWrap: "anywhere" }}>{s.Name || s.Link}</h2><span className={`pill ${tone(s.Status)}`}>{s.Status || "New"}</span></div>
       <p>{SAY[s.Status]}{s.Length ? ` · ${long(s.Length)}` : ""}{s.Creator ? ` · ${s.Creator}` : ""}</p>{s.Error && <p className="err">{s.Error}</p>}

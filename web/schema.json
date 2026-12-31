@@ -1,7 +1,7 @@
 {
   "Sources": {
     "Name": "title", "Link": "url", "Status": ["New", "Preparing", "Ready", "Editing", "Done", "Failed", "Archived"],
-    "Mode": ["Best parts", "Full audio"], "Seconds": "number", "Clips": "number", "Picture": ["Auto", "Original video", "New visuals"], "Notes": "rich_text",
+    "Mode": ["Best parts", "Full audio"], "Shortest": "number", "Longest": "number", "Clips": "number", "Picture": ["With the speaker", "New visuals"], "Notes": "rich_text",
     "Creator": "rich_text", "Length": "number", "Language": "rich_text", "Error": "rich_text", "Tries": "number",
     "File": "rich_text", "Media": "rich_text", "Words": "rich_text", "Has picture": "checkbox", "Claim": "rich_text", "Claimed until": "date"
   },
@@ -17,6 +17,6 @@
   },
   "defaults": {
     "live": false, "paused": false, "approve": false, "facebook": true, "trial": false, "credit": true, "slots": ["12:00", "20:00"], "min_gap_minutes": 60, "catchup_hours": 3,
-    "hashtags": "", "mode": "Best parts", "seconds": 45, "clips": 3, "picture": "Auto"
+    "hashtags": "", "mode": "Best parts", "shortest": 45, "longest": 90, "clips": 3, "picture": "With the speaker", "hum": true
   }
 }

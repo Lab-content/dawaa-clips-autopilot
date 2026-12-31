@@ -1,47 +1,102 @@
-# Edit projects -> finished videos at full quality, one machine per clip.
+# Edit projects -> finished videos at full quality, shared between up to 20 machines.
+#   list: what waits, cut in pieces.  places: films the 3D places never filmed before, then keeps them for every later clip.
+#   draw: one piece per machine, without sound, locked with a secret because artifacts of a public repository can be read.  finish: joins, sound, checks, queue.
 name: render
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs: { film: { description: "Also film every place that is missing, for later clips", type: boolean, default: false } }
 permissions: { contents: read }
 concurrency: { group: render, cancel-in-progress: false }
+env: { FILMS: '${{ github.workspace }}/films' }
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs: { ids: '${{ steps.l.outputs.ids }}' }
-    env:
+    timeout-minutes: 15
+    outputs: { ids: '${{ steps.l.outputs.ids }}', pieces: '${{ steps.l.outputs.pieces }}', places: '${{ steps.l.outputs.places }}' }
+    env: &keys
       NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
       NOTION_PAGE: '${{ secrets.NOTION_PAGE }}'
       GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
       GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
       GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
     steps:
-      - uses: actions/checkout@v4
+      - &code
+        uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
+      - &films
+        uses: actions/cache/restore@v4
+        with: { path: films, key: places-none, restore-keys: places- }
+      - &python
+        uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q -r pipeline/requirements.txt
+      - &node
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -q -r pipeline/requirements.txt && cd studio && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund --silent
       - id: l
         run: python -m pipeline.render --list
-  clip:
+        env: { FILM: '${{ inputs.film }}' }
+  places:
     needs: list
-    if: needs.list.outputs.ids && needs.list.outputs.ids != '[]'
+    if: needs.list.outputs.places && needs.list.outputs.places != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    strategy: { fail-fast: false, matrix: { id: '${{ fromJSON(needs.list.outputs.ids) }}' } }
-    env:
-      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
-      NOTION_PAGE: '${{ secrets.NOTION_PAGE }}'
-      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
-      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
-      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
-      ID: '${{ matrix.id }}'
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { place: '${{ fromJSON(needs.list.outputs.places) }}' } }
     steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
-      - run: pip install -q -r pipeline/requirements.txt && cd studio && npm i --no-audit --no-fund --silent && npx playwright install --with-deps chromium-headless-shell >/dev/null
-      - run: python -m pipeline.render "$ID"
+      - *code
+      - *node
+      - &tools
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          cd studio && npm i --no-audit --no-fund --silent && npx playwright install --with-deps chromium-headless-shell >/dev/null
+      - run: node studio/places.mjs film "$PLACE"
+        env: { PLACE: '${{ matrix.place }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: 'place-${{ matrix.place }}', path: films, retention-days: 1, compression-level: 0, if-no-files-found: error }
+  keep:
+    needs: places
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *films
+      - &new-films
+        uses: actions/download-artifact@v4
+        with: { pattern: 'place-*', path: films, merge-multiple: true }
+      - uses: actions/cache/save@v4
+        with: { path: films, key: 'places-${{ github.run_id }}' }
+  draw:
+    needs: [list, places]
+    if: "!cancelled() && needs.list.result == 'success' && needs.list.outputs.ids != '[]'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { p: '${{ fromJSON(needs.list.outputs.pieces) }}' } }
+    env: *keys
+    steps:
+      - *code
+      - *films
+      - *new-films
+      - *python
+      - *node
+      - *tools
+      - run: pip install -q -r pipeline/requirements.txt && python -m pipeline.render --draw "$ID" "$I" "$N" piece
+        env: { ID: '${{ matrix.p.id }}', I: '${{ matrix.p.i }}', N: '${{ matrix.p.n }}', MEDIA: '${{ matrix.p.media }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: 'piece-${{ matrix.p.id }}-${{ matrix.p.i }}', path: piece, retention-days: 1, compression-level: 0, if-no-files-found: error }
+  finish:
+    needs: [list, draw]
+    if: "!cancelled() && needs.list.result == 'success' && needs.list.outputs.ids != '[]'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { id: '${{ fromJSON(needs.list.outputs.ids) }}' } }
+    env: *keys
+    steps:
+      - *code
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'piece-${{ matrix.id }}-*', path: pieces }
+      - *python
+      - *node
+      - run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          pip install -q -r pipeline/requirements.txt && cd studio && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund --silent
+      - run: python -m pipeline.render --finish "$ID" pieces
+        env: { ID: '${{ matrix.id }}' }

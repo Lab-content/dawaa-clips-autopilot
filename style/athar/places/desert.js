@@ -1,0 +1,7 @@
+// Dunes at night with stars, a moon and one small tent. For solitude, patience, the journey, the size of the sky.
+import * as k from "../kit3d.js"; const { at } = k;
+export default { cam: [-.1, .12, 0, .8], look: 6, make(S, A) {
+  S.add(k.backdrop(k.sky([[0, "#071a2c"], [.5, "#123d55"], [.78, "#3b6d78"], [1, "#c99a68"]], { stars: 420, moon: [690, 330, 38] })), k.ambient(0x88b4d6, 0x4a3a24, 1.25), k.sun(0xbcd6ff, 1.9, 20, 18, -16, 40)); S.fog = new k.THREE.Fog(0x2d5763, 45, 120);
+  const h = (x, z) => 2.4 * Math.sin(x * .11 + z * .05) + 1.7 * Math.abs(Math.sin(x * .05 - z * .09)) * (z < -10 ? 2.4 : .7) - 1.6 - (z > -8 ? 1 : 0); S.add(k.land(150, 110, k.T(k.tex(512, 512, (g) => { g.fillStyle = "#cfa468"; g.fillRect(0, 0, 512, 512); for (let y = 0; y < 512; y += 9) { g.strokeStyle = `rgba(110,70,30,${k.rr(.05, .16)})`; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 512 * 12.56 + y) * 4); g.stroke(); } }, 12, 12)), h, -38));
+  const y = h(-5, -14); S.add(at(k.mesh(new k.THREE.ConeGeometry(3.2, 3.8, 4), k.wood(0xd9c6a0, 6, 1)), -5, y + 1.7, -14, .8), at(new k.THREE.Mesh(new k.THREE.PlaneGeometry(1.1, 1.9), k.glow(0xffc870)), -4.3, y + .9, -11.9, .25), k.halo(0xffb75c, 10, -4.4, y + 1.2, -11.4, .7), k.point(0xffa544, 40, -4, y + 1.6, -10.5, 16)); S.add(at(k.palm(A, 9, .9), 7, h(7, -20) - .3, -20), at(k.palm(A, 7, .8), 9.2, h(9, -22) - .3, -22));
+} };

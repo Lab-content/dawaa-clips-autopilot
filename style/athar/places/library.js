@@ -1,0 +1,8 @@
+// A room full of books with an open book on a wooden stand. For knowledge, study, scholars, a question.
+import * as k from "../kit3d.js"; const { at } = k;
+export default { cam: [.15, -.15, 0, .5], make(S, A) {
+  S.background = new k.THREE.Color(0x120c06); S.add(k.ambient(0xffe2b0, 0x3a2412, 1.15), k.sun(0xffdca0, 1.3, -10, 18, 14), k.point(0xffb75c, 90, 0, 9, -3, 26), k.point(0xffc77a, 50, -7, 6, -7, 18), k.point(0xffc77a, 50, 7, 6, -7, 18));
+  S.add(k.floor(26, 40, k.wood(0x6e4423, 3, 5), -6), at(k.plane(26, 20, k.plaster(0x1f4d3d)), 0, 10, -12), at(k.plane(26, 34, 0x2a1a0c), 0, 18, -4)); S.children.at(-1).rotation.x = k.PI / 2; for (const x of [-7.4, 7.4]) S.add(at(k.books(6.4, 15, 7), x, 0, -11)); for (const s of [-1, 1]) S.add(at(k.books(13, 15, 7), s * 11, 0, -3, -s * k.PI / 2));
+  S.add(at(k.archPanel(5, 12, new k.THREE.MeshBasicMaterial({ map: k.sky([[0, "#123d55"], [.6, "#3f7b80"], [1, "#e9b173"]], { stars: 80, moon: [600, 260, 60] }) })), 0, 2.5, -11.7), at(k.archTrim(5, 12, .5, 0xb98f45, .5), 0, 2.5, -11.7), at(k.box(.15, 11, .2, 0x7a5426), 0, 8, -11.5), at(k.box(5, .15, .2, 0x7a5426), 0, 7, -11.5));
+  S.add(at(k.cyl(5.6, .08, k.carpet(0x7a2e22, 0xd9b36a, 3, 3), 5.6, 48), 0, .05, -4)); const st = k.grp(); for (const s of [-1, 1]) { const b = k.box(.18, 3.6, 2.6, k.wood(0x8a5a2b)); b.rotation.z = s * .62; st.add(at(b, 0, 1.45)); b.rotation.z = s * .62; const p = k.box(1.75, .12, 2.3, 0xfbf3dd); p.rotation.z = s * .5; st.add(at(p, s * .8, 3.05)); p.rotation.z = s * .5; } S.add(at(st, 0, 0, -4), k.beam(0, 16, -4, 15, 3.4, 0, 0xffe6ad, .16)); for (const x of [-4.6, 4.6]) S.add(k.lantern(A, x, 11.5, -6, 1.1, 18)); S.add(k.dust(A, 80, 8, 12, -8, 4));
+} };

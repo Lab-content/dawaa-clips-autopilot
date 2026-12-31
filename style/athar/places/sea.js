@@ -1,0 +1,7 @@
+// The sea at sunrise with a wooden pier. For hope, a new day, trust, mercy, depth.
+import * as k from "../kit3d.js"; const { at } = k;
+export default { cam: [.1, -.1, .2, 1], look: 5.6, make(S, A) {
+  S.add(k.backdrop(k.sky([[0, "#1c4b63"], [.38, "#5d97a0"], [.58, "#f2b878"], [.66, "#ffe0a3"], [1, "#ffe0a3"]], { clouds: 9, sun: [512, 640, 40, "#fff3cf", "rgba(255,214,140,.75)"] }), -110, 14, 190), k.ambient(0xd4ecec, 0x3b6a70, 1.2), k.sun(0xffcf8c, 2.6, 4, 14, -50, 30)); S.fog = new k.THREE.Fog(0xf0bd84, 60, 150); S.add(k.water(A, 170, 130, 0x2a7780, -52, 0, 90));
+  for (let i = 0; i < 26; i++) S.add(at(k.box(4.6, .24, .95, k.wood(0x8a6236, 1, 1, 2)), 0, 1.5 + k.rr(-.03, .03), 6 - i * 1.05)); for (let i = 0; i < 7; i++) for (const s of [-1, 1]) S.add(at(k.cyl(.2, 4.4, 0x5c3f22), s * 2.3, .8, 5 - i * 4.2)); S.add(k.lantern(A, 2.3, 5.6, -20, .8, 6.4), at(k.cyl(.12, 6, 0x5c3f22), 2.9, 4, -20), at(k.box(1.2, .12, .12, 0x5c3f22), 2.5, 6.4, -20));
+  const bt = k.grp(at(k.mesh(new k.THREE.CylinderGeometry(1.2, .7, 5, 18, 1, false, 0, k.PI).rotateZ(k.PI / 2).rotateX(-k.PI / 2), k.wood(0x7a4a22)), 0, .5), at(k.cyl(.09, 6.4, 0x5c3f22), 0, 3.6), at(k.mesh(new k.THREE.BufferGeometry().setAttribute("position", new k.THREE.Float32BufferAttribute([.15, 6.6, 0, .15, 1.2, 0, 3.4, 1.5, .5], 3)), k.L(0xf5ead0, { side: 2 })), 0, 0)); bt.children[2].geometry.computeVertexNormals(); S.add(at(bt, -9, 0, -26, .4)); A.push((t) => { bt.position.y = Math.sin(t) * .16; bt.rotation.z = Math.sin(t * .8) * .035; });
+} };

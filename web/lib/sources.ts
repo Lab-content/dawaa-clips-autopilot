@@ -7,8 +7,10 @@ type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 export const between = (v: unknown, a: number, b: number) => (Number.isFinite(Number(v)) ? Math.min(b, Math.max(a, Math.round(Number(v)))) : null);
 export const kick = async (flow: "prepare" | "render") => { if (!(await running(flow))) await start(flow); };
 
-/** The choices of one link: how it is cut, how long, how many. */
-export const choices = (b: Body) => ({ Mode: b.mode === "Full audio" ? "Full audio" : "Best parts", Seconds: between(b.seconds, 5, 900), Clips: between(b.clips, 1, 20), Picture: ["Original video", "New visuals"].includes(b.picture) ? b.picture : "Auto", Notes: String(b.notes ?? "").slice(0, 1800) });
+/** The shortest and the longest length of a clip, in seconds, in the right order. */
+export const range = (a: unknown, b: unknown): [number, number] => { const [x, y] = [between(a || b, 5, 900) ?? 45, between(b || a, 5, 900) ?? 90]; return [Math.min(x, y), Math.max(x, y)]; };
+/** The choices of one link: how it is cut, how long, how many. The picture is always a new edit, with or without pieces of the source. */
+export const choices = (b: Body) => { const [Shortest, Longest] = range(b.shortest, b.longest); return { Mode: b.mode === "Full audio" ? "Full audio" : "Best parts", Shortest, Longest, Clips: between(b.clips, 1, 20), Picture: b.picture === "New visuals" ? "New visuals" : "With the speaker", Notes: String(b.notes ?? "").slice(0, 1800) }; };
 
 /** Puts every new address of a text in Notion and starts the download. Used by the app and by the editor's chat. */
 export async function addLinks(text: string, b: Body, again = false): Promise<{ added: number; note: string }> {

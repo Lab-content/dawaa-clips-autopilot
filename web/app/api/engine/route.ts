@@ -25,7 +25,7 @@ const DO: Record<string, (b: Body) => Promise<object>> = {
   /** Links the owner sent in the editor's chat. What was not said follows Settings. */
   async add(b) {
     const cfg = configOf(await query("System", { Kind: ["Setting"] }));
-    return addLinks(String(b.links ?? ""), { mode: b.mode ?? cfg.mode, seconds: b.seconds ?? cfg.seconds, clips: b.clips ?? cfg.clips, picture: b.picture ?? cfg.picture, notes: b.notes });
+    return addLinks(String(b.links ?? ""), { mode: b.mode ?? cfg.mode, shortest: b.shortest ?? b.longest ?? cfg.shortest, longest: b.longest ?? b.shortest ?? cfg.longest, clips: b.clips ?? cfg.clips, picture: b.picture ?? cfg.picture, notes: b.notes });
   },
   async next() {
     const [redo, ready, system] = await Promise.all([query("Clips", { Status: ["To redo"] }), query("Sources", { Status: ["Ready"] }), query("System", { Kind: ["Setting", "Info"] })]), cfg = configOf(system);
@@ -37,7 +37,7 @@ const DO: Record<string, (b: Body) => Promise<object>> = {
     await new Promise((r) => setTimeout(r, 400));
     if ((await get(base, job.id)).Claim !== claim) return { job: null }; // two editors at the same second: the last one keeps it
     const s = kind === "redo" ? await get("Sources", job.Source) : job;
-    return { job: { kind, id: job.id, claim, name: job.Name, link: s.Link, creator: s.Creator, language: s.Language, length_seconds: s.Length, mode: s.Mode || cfg.mode, seconds: s.Seconds || cfg.seconds, clips: s.Clips || cfg.clips, picture: s.Picture || cfg.picture, notes: s.Notes,
+    return { job: { kind, id: job.id, claim, name: job.Name, link: s.Link, creator: s.Creator, language: s.Language, length_seconds: s.Length, mode: s.Mode || cfg.mode, shortest: s.Shortest || cfg.shortest, longest: s.Longest || cfg.longest, clips: s.Clips || cfg.clips, picture: (s.Picture || cfg.picture) === "New visuals" ? "New visuals" : "With the speaker", notes: s.Notes,
       has_picture: !!s["Has picture"], media_file: s.Media, words_file: s.Words, ...(kind === "redo" ? { fix_notes: job["Fix notes"], previous: job.Project ? parse(await readText(job.Project), null) : null } : {}) } };
   },
   async deliver(b) {

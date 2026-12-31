@@ -1,0 +1,8 @@
+// A garden with a water channel, olive trees and a small pavilion. For reward, blessings, gratitude, paradise only as a wish.
+import * as k from "../kit3d.js"; const { at } = k;
+export default { cam: [-.13, .13, .2, .9], make(S, A) {
+  S.add(k.backdrop(k.sky([[0, "#4d94a6"], [.5, "#a9d3cc"], [.8, "#fbe9c0"], [1, "#fbe9c0"]], { clouds: 9, cloud: "rgba(255,255,255,.28)" })), k.ambient(0xdff2ea, 0x6b7a45, 1.35), k.sun(0xffe3a8, 3, 16, 26, 14, 30)); S.fog = new k.THREE.Fog(0xd8e6cf, 40, 100);
+  S.add(k.land(120, 100, k.T(k.tex(256, 256, (g) => { g.fillStyle = "#6f9450"; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${k.pick(["40,80,30", "150,180,90", "200,190,110"])},${k.rr(.1, .35)})`; g.fillRect(k.rr(0, 256), k.rr(0, 256), 2, k.rr(3, 8)); } }, 22, 22)), (x, z) => (Math.abs(x) > 9 ? (Math.abs(x) - 9) * .13 * (1 + Math.sin(z * .2) * .4) : 0) - .06, -34)); const ch = k.stone(0xe9dab6, 1, 12, 4);
+  for (const s of [-1, 1]) S.add(at(k.box(1, .5, 50, ch), s * 2, .2, -18), at(k.floor(2.6, 50, k.stone(0xd9c79d, 1, 12), 0), s * 3.8, .03, -18)); S.add(k.water(A, 3.1, 50, 0x2f9a93, -18, .22, 30), at(k.arcade(3, 3.4, 7, { wallMat: k.plaster(0xf1e4c4), wall: 9.5 }), 0, 0, -44), at(k.dome(4.4, 0x1c5a46), 0, 9.5, -46), at(k.box(18, .6, 7, 0xe9d8b4), 0, 9.6, -46.5));
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { S.add(at(k.tree(A, k.rr(.8, 1.05)), s * k.rr(7.6, 9), 0, -3 - i * 8.6)); for (let j = 0; j < 5; j++) S.add(at(k.ball(k.rr(.28, .5), k.pick([0xd9693e, 0xf0dcae, 0xc9a35b, 0x4f8a4a])), s * k.rr(5.2, 6), .3, -1 - i * 8 - j * 1.5)); } S.add(at(k.palm(A, 13), -14, 0, -36), at(k.palm(A, 12), 14, 0, -34), k.dust(A, 50, 12, 9, -20, 4, 0xfff3c8));
+} };
