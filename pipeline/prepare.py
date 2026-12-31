@@ -188,7 +188,7 @@ def groq_words(path, seconds, folder, model, step=1200):
         if os.path.getsize(f) < 2000:
             continue
         with open(f, "rb") as h:
-            r = requests.post(at("https://api.groq.com/openai/v1/audio/transcriptions"), headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}, timeout=600, files={"file": h},
+            r = requests.post(at("https://api.groq.com/openai/v1/audio/transcriptions"), headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY'].strip()}"}, timeout=600, files={"file": h},
                               data={"model": model, "response_format": "verbose_json", "timestamp_granularities[]": "word"})
         r.raise_for_status()
         j = r.json()
@@ -282,6 +282,15 @@ def main():
     if a.nasheeds:  # read from the event, never from the command line: this repository is public
         return nasheeds(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]["nasheeds"].split())
     if a.sites:
+        if os.environ.get("GROQ_API_KEY"):
+            try:
+                r = requests.get(at("https://api.groq.com/openai/v1/models"), headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY'].strip()}"}, timeout=30)
+                have = {m["id"] for m in r.json().get("data", [])} if r.ok else set()
+                print("Groq key:", "ok" if {"whisper-large-v3", "whisper-large-v3-turbo"} <= have else f"no, answer {r.status_code}")
+            except Exception as e:  # noqa: BLE001
+                print(f"Groq key: no ({type(e).__name__})")
+        else:
+            print("Groq key: not there")
         for name, url in SITES.items():
             t = time.time()
             with tempfile.TemporaryDirectory() as w:
