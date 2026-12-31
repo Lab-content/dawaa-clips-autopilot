@@ -21,7 +21,7 @@ from .ctx import Ctx, clean, run_main
 from .notion import at
 
 MAX_HOURS = 4
-SITES = {"YouTube": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "TikTok": "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+SITES = {"YouTube": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "YouTube, 10 minutes": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "YouTube, long": "https://www.youtube.com/watch?v=rfscVS0vtbw", "TikTok": "https://www.tiktok.com/@scout2015/video/6718335390845095173",
          "Direct file": "https://download.samplelib.com/mp4/sample-5s.mp4"}
 
 
@@ -233,8 +233,8 @@ def main():
             t = time.time()
             with tempfile.TemporaryDirectory() as w:
                 try:
-                    f, _ = download(url, w)
-                    print(f"{name}: ok, {os.path.getsize(f) / 1e6:.1f} MB in {time.time() - t:.0f} s")
+                    f, d = download(url, w)
+                    print(f"{name}: ok, {(d.get('duration') or 0) / 60:.0f} min, {os.path.getsize(f) / 1e6:.1f} MB in {time.time() - t:.0f} s")
                 except Exception as e:  # noqa: BLE001
                     print(f"{name}: no, {clean(e)[:300]}")
         return 0
