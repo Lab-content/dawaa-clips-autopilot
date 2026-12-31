@@ -1,5 +1,5 @@
 // When does each clip leave? Pure, shared by the screen and by the clock. Hours are Morocco time, which is UTC all year since September 2026.
-export type Cfg = { live: boolean; paused: boolean; slots: string[]; min_gap_minutes: number; catchup_hours: number };
+export type Cfg = { live: boolean; paused: boolean; slots: string[]; min_gap_minutes: number; catchup_hours: number; asap?: boolean };
 export type Clip = { id: string; Status: string; Slot: string; Priority: number | null; Tries: number | null; created: string; "Published at": string };
 
 export const slotTime = (s: string) => Date.parse(s + ":00Z");
@@ -9,6 +9,9 @@ export function slots(cfg: Cfg, from: number, days: number): string[] {
   return out;
 }
 const used = (clips: Clip[]) => new Set(clips.filter((c) => c.Status === "Published" || c.Status === "Publishing").map((c) => c.Slot));
+/** The last post, and the first minute the next one may leave. */
+const lastPost = (clips: Clip[]) => Math.max(0, ...clips.filter((c) => c.Status === "Published" || c.Status === "Publishing").map((c) => Date.parse(c["Published at"]) || 0));
+const minute = (t: number) => new Date(t).toISOString().slice(0, 16);
 /** Best first: a clip fixed on this slot, then never failed, then priority, then the oldest. A clip fixed on a later slot waits for it. */
 function pick(waiting: Clip[], slot: string) {
   const free = waiting.filter((c) => !c.Slot || c.Slot <= slot);
@@ -17,6 +20,15 @@ function pick(waiting: Clip[], slot: string) {
 export function plan(cfg: Cfg, clips: Clip[], now: number, days = 7): { slot: string; id: string | null }[] {
   let waiting = clips.filter((c) => c.Status === "Queued");
   const busy = used(clips);
+  if (cfg.asap) { // no fixed hours: each clip leaves as soon as it is ready, one gap after the other
+    const out: { slot: string; id: string | null }[] = [], gap = cfg.min_gap_minutes * 6e4;
+    for (let t = Math.max(now, lastPost(clips) + gap); waiting.length; t += gap) {
+      const soonest = Math.min(...waiting.map((c) => (c.Slot ? slotTime(c.Slot) : 0))); t = Math.max(t, soonest);
+      const got = pick(waiting, minute(t)); if (!got) break;
+      waiting = waiting.filter((c) => c !== got); out.push({ slot: minute(t), id: got.id });
+    }
+    return out;
+  }
   return slots(cfg, now, days).filter((s) => !busy.has(s) && slotTime(s) + cfg.catchup_hours * 36e5 > now).map((slot) => {
     const got = pick(waiting, slot);
     if (got) waiting = waiting.filter((c) => c !== got);
@@ -26,8 +38,8 @@ export function plan(cfg: Cfg, clips: Clip[], now: number, days = 7): { slot: st
 /** What must leave now, or null. A slot can still be served a few hours late, never twice, and posts keep their distance. */
 export function due(cfg: Cfg, clips: Clip[], now: number): { slot: string; id: string } | null {
   if (!cfg.live || cfg.paused) return null;
-  const last = Math.max(0, ...clips.filter((c) => c.Status === "Published" || c.Status === "Publishing").map((c) => Date.parse(c["Published at"]) || 0));
-  if (now - last < cfg.min_gap_minutes * 6e4) return null;
+  if (now - lastPost(clips) < cfg.min_gap_minutes * 6e4) return null;
+  if (cfg.asap) { const slot = minute(now), got = used(clips).has(slot) ? undefined : pick(clips.filter((c) => c.Status === "Queued"), slot); return got ? { slot, id: got.id } : null; }
   const busy = used(clips), slot = slots(cfg, now, 0).filter((s) => !busy.has(s) && slotTime(s) <= now && now < slotTime(s) + cfg.catchup_hours * 36e5).at(-1);
   const got = slot && pick(clips.filter((c) => c.Status === "Queued"), slot);
   return got ? { slot: slot!, id: got.id } : null;

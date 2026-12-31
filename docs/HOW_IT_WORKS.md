@@ -34,3 +34,11 @@
 - **20 machines.** `render.yml` cuts the waiting clips in pieces, draws up to 20 at the same time, then joins them and adds the sound. Pieces travel locked, because this repository is public.
 - **The Qur'an.** Its text comes from Tanzil (https://tanzil.net), checked against quran.com, and its fingerprint is checked at each render. A recitation shown any other way is refused.
 - **Sound.** The original voice, short recorded sounds, no music. If nothing plays behind the voice, a soft hum. Audio files put in the Drive folder `dawaa-clips/hums` are used instead of the one in the repository. Switch: Settings.
+
+## From the link to the post, with nobody in between
+
+1. A link is sent in the editor's chat (the edit starts as soon as the words are ready) or in the app (the editor's next wake-up takes it).
+2. GitHub downloads it and transcribes it twice. Where the two do not agree, the editor gets the list and settles each word.
+3. The editor edits and checks: words, meaning, Qur'an, sources, picture. The app refuses a clip without this check. In doubt a part is left out.
+4. GitHub renders, measures the video and its sound, and queues it.
+5. With **Live** on and **Ask me before each post** off, it is posted at once (**Post as soon as a clip is ready**), with the shortest time of Settings between two posts. With that switch off, it leaves at the hours of Settings.

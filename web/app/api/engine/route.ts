@@ -27,6 +27,11 @@ const DO: Record<string, (b: Body) => Promise<object>> = {
     const cfg = configOf(await query("System", { Kind: ["Setting"] }));
     return addLinks(String(b.links ?? ""), { mode: b.mode ?? cfg.mode, shortest: b.shortest ?? b.longest ?? cfg.shortest, longest: b.longest ?? b.shortest ?? cfg.longest, clips: b.clips ?? cfg.clips, picture: b.picture ?? cfg.picture, notes: b.notes });
   },
+  /** What waits, so that the editor starts by itself when the words are ready. */
+  async status() {
+    const [sources, redo] = await Promise.all([query("Sources", { Status: ["New", "Preparing", "Ready"] }), query("Clips", { Status: ["To redo"] })]), n = (...l: string[]) => sources.filter((s) => l.includes(s.Status)).length;
+    return { ready: n("Ready") + redo.length, preparing: n("New", "Preparing") };
+  },
   async next() {
     const [redo, ready, system] = await Promise.all([query("Clips", { Status: ["To redo"] }), query("Sources", { Status: ["Ready"] }), query("System", { Kind: ["Setting", "Info"] })]), cfg = configOf(system);
     await put(system, "Info", "editor", { at: now() });

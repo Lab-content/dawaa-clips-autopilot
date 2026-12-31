@@ -40,16 +40,17 @@ function Home(p: P) {
   return (
     <div className="stack">
       <section className="hero"><h1>{big}</h1><ul>
-        <li><Icon n="clock" /><span className="cut" dir="auto">{next ? `${slotName(next.slot)} · ${name(next.id) ?? "no clip ready"}` : "No posting time"}</span></li>
+        <li><Icon n="clock" /><span className="cut" dir="auto">{next ? `${slotName(next.slot)} · ${name(next.id) ?? "no clip ready"}` : d.config.asap ? "The next clip leaves as soon as it is ready" : "No posting time"}</span></li>
         <li><Icon n="live" /><span>{d.config.paused ? "Posting is paused" : d.config.live ? "Live is on: clips post by themselves" : "Live is off: nothing is posted"}</span></li></ul>
         {(yes > 0 || bad > 0) && <div className="row"><button className="btn main" onClick={() => go(yes || is("Failed") ? "Clips" : "Links")}>{yes ? "Watch them" : "See what happened"}</button><button className="btn" onClick={() => go("Links")}>See the links</button></div>}</section>
       <AddForm {...p} />
       <div className="two">
         <section className="card"><h2>Posting</h2>
           <label className="switch">Live: clips really go online<input type="checkbox" role="switch" checked={d.config.live} onChange={(e) => { if (!e.target.checked || confirm("Turn Live on? Clips in the queue will be posted by themselves on Instagram and Facebook.")) act("config", { config: { live: !d.config.live } }, d.config.live ? "Live is off." : "Live is on."); }} /></label>
+          <label className="switch">Post as soon as a clip is ready<input type="checkbox" role="switch" checked={d.config.asap} onChange={() => act("config", { config: { asap: !d.config.asap } })} /></label>
           <label className="switch">Ask me before each post<input type="checkbox" role="switch" checked={d.config.approve} onChange={() => act("config", { config: { approve: !d.config.approve } })} /></label>
           <label className="switch">Pause<input type="checkbox" role="switch" checked={d.config.paused} onChange={() => act("config", { config: { paused: !d.config.paused } }, d.config.paused ? "Posting goes on." : "Posting is paused.")} /></label></section>
-        <section className="card"><h2>Next posts</h2><div className="list">{d.plan.slice(0, 5).map((s) => s.id ? <button className="item" key={s.slot} onClick={() => show(s.id!)}><span className="muted num" style={{ width: 118 }}>{slotName(s.slot)}</span><span className="grow cut" dir="auto">{name(s.id)}</span></button>
+        <section className="card"><h2>Next posts</h2>{!d.plan.length && <p className="muted">Nothing waits. The next clip leaves as soon as it is ready.</p>}<div className="list">{d.plan.slice(0, 5).map((s) => s.id ? <button className="item" key={s.slot} onClick={() => show(s.id!)}><span className="muted num" style={{ width: 118 }}>{slotName(s.slot)}</span><span className="grow cut" dir="auto">{name(s.id)}</span></button>
           : <div className="item" key={s.slot}><span className="muted num" style={{ width: 118 }}>{slotName(s.slot)}</span><span className="muted">Free</span></div>)}</div></section>
       </div>
       <div className="stats">{cells.map(([t, v, to]) => <button key={t} className={v ? "" : "zero"} onClick={() => go(to)}><b>{v}</b><span>{t}</span></button>)}</div>

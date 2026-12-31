@@ -5,6 +5,7 @@
 """
 import argparse
 import base64
+import difflib
 import glob
 import json
 import os
@@ -93,7 +94,7 @@ def normalize(path, folder):
 
 
 def words_of(path, seconds, folder):
-    """-> (language, [[start, end, word], ...]). Groq if its key is there (an hour in about a minute), else Whisper on this machine."""
+    """-> (language, [[start, end, word], ...], doubts). Groq if its key is there (an hour in about a minute), else Whisper on this machine."""
     if os.environ.get("GROQ_API_KEY"):
         try:
             return groq(path, seconds, folder)
@@ -104,10 +105,36 @@ def words_of(path, seconds, folder):
     sh(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", wav])
     model = os.environ.get("WHISPER_MODEL") or ("large-v3" if seconds <= 1200 else "large-v3-turbo")  # the best one, or the fast one for a long source
     segs, info = WhisperModel(model, device="cpu", compute_type="int8").transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=5)
-    return info.language, [[round(w.start, 2), round(w.end, 2), w.word.strip()] for s in segs for w in s.words if w.word.strip()]
+    got = [w for s in segs for w in s.words if w.word.strip()]
+    return info.language, [[round(w.start, 2), round(w.end, 2), w.word.strip()] for w in got], [[round(w.start, 2), w.word.strip(), ""] for w in got if w.probability < .45]
 
 
-def groq(path, seconds, folder, step=1200):
+def letters(w):
+    """The word without what two transcriptions may write differently."""
+    w = re.sub(r"[\u064b-\u065f\u0670\u0640]", "", w.lower())
+    return re.sub(r"[^\w]", "", w.translate(str.maketrans("أإآٱىة", "ااااية".replace("ة", "ه"))))
+
+
+def differ(words, other):
+    """Where two transcriptions of the same sound do not agree: [[start, heard, or], ...]. The editor settles each one."""
+    a, b, out = [letters(w[2]) for w in words], [letters(w[2]) for w in other], []
+    for tag, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag != "equal" and "".join(a[i:j]) != "".join(b[k:m]):
+            at_ = words[min(i, len(words) - 1)][0] if words else other[k][0]
+            out.append([at_, " ".join(w[2] for w in words[i:j]) or "(nothing)", " ".join(w[2] for w in other[k:m]) or "(nothing)"])
+    return out
+
+
+def groq(path, seconds, folder):
+    lang, words = groq_words(path, seconds, folder, "whisper-large-v3")
+    try:  # a second opinion: a misheard word is often heard differently by the other model
+        return lang, words, differ(words, groq_words(path, seconds, folder, "whisper-large-v3-turbo")[1])
+    except Exception as e:  # noqa: BLE001
+        print(f"no second transcription ({type(e).__name__})")
+        return lang, words, []
+
+
+def groq_words(path, seconds, folder, model, step=1200):
     lang, words = "", []
     for k in range(int(seconds // step) + 1):
         f = os.path.join(folder, f"g{k}.mp3")
@@ -116,7 +143,7 @@ def groq(path, seconds, folder, step=1200):
             continue
         with open(f, "rb") as h:
             r = requests.post(at("https://api.groq.com/openai/v1/audio/transcriptions"), headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}, timeout=600, files={"file": h},
-                              data={"model": "whisper-large-v3", "response_format": "verbose_json", "timestamp_granularities[]": "word"})
+                              data={"model": model, "response_format": "verbose_json", "timestamp_granularities[]": "word"})
         r.raise_for_status()
         j = r.json()
         lang = lang or j.get("language", "")
@@ -144,12 +171,12 @@ def one(c, r):
         else:
             path, d = download(r["Link"], w)
         media, seconds, picture = normalize(path, w)
-        lang, words = words_of(media, seconds, w)
+        lang, words, doubts = words_of(media, seconds, w)
         if not words and seconds > 900:
             raise Refused("no speech was found in this file")
         folder = c.dir(f"sources/{r['id']}")
         with open(os.path.join(w, "words.json"), "w", encoding="utf8") as f:
-            json.dump({"language": lang, "seconds": round(seconds, 2), "words": words}, f, ensure_ascii=False)
+            json.dump({"language": lang, "seconds": round(seconds, 2), "words": words, "doubts": doubts}, f, ensure_ascii=False)
         ids = [c.drive.upload(media, folder, mime="video/mp4" if picture else "audio/mp4"), c.drive.upload(os.path.join(w, "words.json"), folder, mime="application/json")]
         c.notion.write_body(r["id"], "Transcript", readable(words) or "No speech.")
         name = r["Name"] if r["Name"] and r["Name"] != r["Link"] else (d.get("title") or d.get("description") or r["Link"] or "Source")[:120]

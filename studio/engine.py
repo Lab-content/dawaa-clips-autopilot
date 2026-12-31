@@ -4,6 +4,7 @@
   engine.py next                   takes the next job -> folder with the source, the words and job.json
   engine.py add <link> [<link>…]   puts links the owner sent in Notion. Options: --whole or --best, --length 45-90 (seconds),
                                    --clips 3, --no-footage, --notes "…"
+  engine.py wait                   waits until a job is ready (an hour at most), after a link was added
   engine.py deliver <folder>       sends clip-*.json: GitHub renders them
   engine.py fail <folder> "why"    gives the job back with a reason
 """
@@ -65,12 +66,28 @@ def take():
     fetch(j.pop("media_file"), j["claim"], d / media)
     fetch(j.pop("words_file"), j["claim"], d / "words.json")
     if j.get("previous"):
-        (d / "previous.json").write_text(json.dumps(j.pop("previous"), ensure_ascii=False, indent=1))
+        (d / "previous.json").write_text(json.dumps({k: v for k, v in j.pop("previous").items() if k != "checked"}, ensure_ascii=False, indent=1))
     (d / "job.json").write_text(json.dumps({**j, "media": media}, ensure_ascii=False, indent=1))
     (d / "transcript.txt").write_text(readable(json.loads((d / "words.json").read_text())["words"]))
     v = subprocess.run(["node", str(Path(__file__).parent / "quran.mjs"), "find", str(d / "words.json")], capture_output=True, text=True)
     (d / "ayat.txt").write_text(v.stdout or v.stderr)
+    doubts = json.loads((d / "words.json").read_text()).get("doubts", [])
+    (d / "doubts.txt").write_text("\n".join(f"{t:.2f} s: heard \"{x}\"" + (f", or \"{y}\"" if y else ", not sure") for t, x, y in doubts) or "none")
     print(d)
+
+
+def wait(minutes=60):
+    """Ends as soon as a job is ready, or when nothing is being prepared any more."""
+    end = time.time() + minutes * 60
+    while True:
+        try:
+            s = call("status")
+        except requests.RequestException:
+            s = {"ready": 0, "preparing": 1}
+        if s["ready"] or not s["preparing"] or time.time() > end:
+            print("ready" if s["ready"] else "still being prepared, the next wake-up takes it" if s["preparing"] else "nothing is ready: the link failed, the app says why")
+            return
+        time.sleep(float(os.environ.get("WAIT_STEP", 20)))
 
 
 def length(text):
@@ -117,6 +134,21 @@ def look(f, c, job):
         sys.exit(f"engine: {os.path.basename(f)}: the owner wants the whole audio, leave parts out")
 
 
+CHECKS = {"words": "every line of doubts.txt was settled, names and numbers are right", "meaning": "the part says what the speaker means, nothing is cut away from it",
+          "quran": "every recited ayah is in a verse scene and is the right one, or there is none", "sources": "each hadith or ruling was read on a known site, or there is none on screen",
+          "picture": "sheet.jpg was opened: readable, nothing cut, one set of captions, decent, fits the words"}
+
+
+def checked(f, c):
+    """Nobody looks after the editor: the clip is posted by itself. So the look must be done, after the last change."""
+    name, sheet = os.path.basename(f), Path(f).parent / f"look-{Path(f).stem.split('-')[1]}" / "sheet.jpg"
+    if not sheet.exists() or sheet.stat().st_mtime < os.path.getmtime(f):
+        sys.exit(f"engine: {name} was changed after it was looked at, or never looked at. Run --stills into look-{Path(f).stem.split('-')[1]} and open sheet.jpg")
+    miss = [f'"{k}" ({v})' for k, v in CHECKS.items() if len(str((c.get("checked") or {}).get(k, "")).strip()) < 4]
+    if miss:
+        sys.exit(f"engine: {name}: say in \"checked\" what you verified for " + "; ".join(miss))
+
+
 def deliver(d):
     job, clips = json.loads((d / "job.json").read_text()), []
     for f in sorted(glob.glob(str(d / "clip-*.json"))):
@@ -127,6 +159,7 @@ def deliver(d):
             if not str(c.get(k, "")).strip():
                 sys.exit(f"engine: {os.path.basename(f)} has no {k}")
         look(f, c, job)
+        checked(f, c)
         c["caption"] = exact(c["caption"])
         clips.append({k: v for k, v in c.items() if k not in ("media", "words")})
     if not clips:
@@ -138,6 +171,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["next"]:
         take()
+    elif a == ["wait"]:
+        wait()
     elif a[:1] == ["add"]:
         add(a[1:])
     elif a[:1] == ["deliver"] and len(a) == 2:

@@ -20,6 +20,13 @@ test("a slot serves once, and two posts keep their distance", () => {
   assert.equal(due(cfg, [c("a1", { Status: "Published", Slot: "x", "Published at": "2027-01-02T11:30:00Z" }), c("a2")], at("12:00")), null);
 });
 test("live off or paused: nothing leaves", () => { assert.equal(due({ ...cfg, live: false }, [c("a1")], at("12:00")), null); assert.equal(due({ ...cfg, paused: true }, [c("a1")], at("12:00")), null); });
+test("as soon as it is ready: at once, then one gap between two posts", () => {
+  const now = { ...cfg, asap: true }, gone = c("a0", { Status: "Published", Slot: "2027-01-02T09:00", "Published at": "2027-01-02T09:00:00Z" });
+  assert.deepEqual(due(now, [c("a2"), c("a1")], at("03:07")), { slot: "2027-01-02T03:07", id: "a1" });
+  assert.equal(due(now, [gone, c("a1")], at("09:30")), null); assert.equal(due(now, [gone, c("a1")], at("10:00"))?.id, "a1");
+  assert.equal(due({ ...now, live: false }, [c("a1")], at("12:00")), null); assert.equal(due(now, [c("a1", { Slot: "2027-01-02T20:00" })], at("12:00")), null);
+  assert.deepEqual(plan(now, [gone, c("a1"), c("a2"), c("a3", { Slot: "2027-01-02T20:00" })], at("09:30")).map((x) => [x.slot.slice(11), x.id]), [["10:00", "a1"], ["11:00", "a2"], ["20:00", "a3"]]);
+});
 test("fixed slot first, then never failed, then priority", () => {
   const all = [c("a1", { Tries: 1 }), c("a2"), c("a3", { Priority: 1 }), c("a4", { Slot: "2027-01-02T20:00" })];
   assert.deepEqual(plan(cfg, all, at("11:00"), 1).slice(0, 4).map((x) => x.id), ["a3", "a4", "a2", "a1"]);

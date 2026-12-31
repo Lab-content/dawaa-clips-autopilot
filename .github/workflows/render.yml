@@ -55,6 +55,7 @@ jobs:
         with: { name: 'place-${{ matrix.place }}', path: films, retention-days: 1, compression-level: 0, if-no-files-found: error }
   keep:
     needs: places
+    if: ${{ !cancelled() && needs.places.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

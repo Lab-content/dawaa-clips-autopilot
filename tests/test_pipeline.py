@@ -7,12 +7,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from pipeline.ctx import clean  # noqa: E402
 from pipeline.notion import Notion, to_prop  # noqa: E402
 from pipeline.post import caption, norm, tags  # noqa: E402
-from pipeline.prepare import Refused, download, readable  # noqa: E402
+from pipeline.prepare import Refused, differ, download, readable  # noqa: E402
 
 CFG = {"credit": True, "hashtags": "#one, two"}
 
 
 class Tests(unittest.TestCase):
+    def test_doubts(self):
+        def w(t): return [[i, i + .5, x] for i, x in enumerate(t.split())]
+        self.assertEqual(differ(w("قال إن الله معنا."), w("قَالَ ان الله معنا")), [])  # spelling only
+        self.assertEqual(differ(w("دخل على المسجد الآن"), w("دخل على المجلس الان")), [[2, "المسجد", "المجلس"]])
+        self.assertEqual(differ([], []), [])
+        self.assertEqual(differ(w("one two"), w("one two three")), [[1, "(nothing)", "three"]])
+
     def test_caption(self):
         clip = {"Caption": " Hello ", "Hashtags": "#three #ONE four five six"}
         self.assertEqual(caption(clip, CFG, {"Creator": "@someone"}), "Hello\n\n🎙 @someone\n\n#one #two #three #four #five")
