@@ -47,7 +47,7 @@ jobs:
       - *node
       - &tools
         run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          bash .github/ffmpeg.sh
           cd studio && npm i --no-audit --no-fund --silent && npx playwright install --with-deps chromium-headless-shell >/dev/null
       - run: node studio/places.mjs film "$PLACE"
         env: { PLACE: '${{ matrix.place }}' }
@@ -96,7 +96,7 @@ jobs:
       - *python
       - *node
       - run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          bash .github/ffmpeg.sh
           pip install -q -r pipeline/requirements.txt && cd studio && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund --silent
       - run: python -m pipeline.render --finish "$ID" pieces
         env: { ID: '${{ matrix.id }}' }
