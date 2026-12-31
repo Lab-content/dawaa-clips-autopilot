@@ -72,7 +72,7 @@ try {
       if (cover >= F0 && cover < F1) fs.writeFileSync(path.join(out, "cover.jpg"), await (await open()).shot(cover, 92));
     }
     if (!has("piece")) {
-      const wav = path.join(tmp, "sound.wav"), s = mix({ media, parts, plan, words: w.words, seconds, hum: e.hum, hum_file: e.hum_file, quiet: e.quiet, out: wav, tmp });
+      const wav = path.join(tmp, "sound.wav"), s = mix({ media, parts, plan, words: w.words, seconds, hum: e.hum, hum_file: e.hum_file, hum_muffled: e.hum_muffled, quiet: e.quiet, out: wav, tmp });
       join(has("join") ? Array.from({ length: +val("join") }, (_, i) => path.join(out, `piece-${i}.mp4`)) : [path.join(tmp, "all.mp4")], video, "-i", wav); say({ video, seconds, frames, ...s });
     }
   }

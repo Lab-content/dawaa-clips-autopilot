@@ -55,7 +55,7 @@ Optional:
 | Name | Why |
 |---|---|
 | `GROQ_API_KEY` | https://console.groq.com/keys. Writes down an hour of sound in about a minute instead of an hour. The sound is then sent to Groq |
-| `YT_COOKIES` | YouTube refuses downloads from GitHub without it (tested on 30 December 2026). The simple way is to upload the file in the app instead. Cookies of a **spare** Google account, never your main one: YouTube can block an account used this way |
+| `YT_COOKIES` | YouTube refuses downloads from GitHub without it (tested on 30 December 2026). The simple way is to upload the file in the app instead. Cookies of a **spare** Google account, never your main one: YouTube can block an account used this way. In a new private window with this one tab: sign in to YouTube with the spare account, go to `youtube.com/robots.txt`, export the cookies of this site (Chrome extension *Get cookies.txt LOCALLY*, allowed in private windows), close the window at once, then paste the whole file in the GitHub secret, never in a chat. To test: Actions → prepare → Run workflow → `sites` = `true` |
 
 Then, in the app: *Settings → Check Instagram and Facebook*.
 

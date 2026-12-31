@@ -58,6 +58,7 @@ const ACTIONS: Record<string, (b: Body) => Promise<object | void>> = {
     for (const k of Object.keys(DEFAULTS) as (keyof Config)[]) if (k in b.config && typeof b.config[k] === typeof DEFAULTS[k]) Object.assign(c, { [k]: b.config[k] });
     c.slots = [...new Set(c.slots)].filter((s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s)).sort();
     if (!c.slots.length) throw new Say("Give at least one hour, for example 12:00.");
+    c.nasheeds = c.nasheeds.trim(); if (c.nasheeds && !/\/folders\/[\w-]{15,}/.test(c.nasheeds)) throw new Say("This is not the link of a Drive folder.");
     c.min_gap_minutes = between(c.min_gap_minutes, 30, 1440)!; c.catchup_hours = between(c.catchup_hours, 1, 12)!; [c.shortest, c.longest] = range(c.shortest, c.longest); c.clips = between(c.clips, 1, 20)!;
     await put(rows, "Setting", "settings", c);
   },

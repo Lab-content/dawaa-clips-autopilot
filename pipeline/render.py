@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -85,14 +86,29 @@ def draw(c, clip, i, n, dest, media):
         lock(os.path.join(w, "p.tar"), os.path.join(dest, f"{i}-{n}.bin"))
 
 
+AUDIO = (".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4")
+
+
+def nasheeds(c):
+    """The owner's nasheeds: the folder given in Settings, else dawaa-clips/hums. A folder that does not open never stops a clip."""
+    link = re.search(r"/folders/([\w-]{15,})|^([\w-]{15,})$", c.config().get("nasheeds", "").strip())
+    try:
+        found = c.drive.children((link[1] or link[2]) if link else c.dir("hums"))
+    except Exception as e:  # noqa: BLE001
+        print(f"the nasheed folder did not open ({type(e).__name__}), the usual hum is used")
+        c.alert("The nasheed folder does not open", "The usual hum is used. In Drive, share the folder with “Anyone with the link”, or correct the link in Settings.", "warn")
+        return []
+    return sorted((f for f in found if f["name"].lower().endswith(AUDIO)), key=lambda f: f["name"])
+
+
 def finish(c, clip, w, pieces=None):
     edit, out = files(c, clip, w), os.path.join(w, "out")
-    own = sorted((f for f in c.drive.children(c.dir("hums")) if f["name"].lower().endswith((".mp3", ".wav", ".m4a", ".ogg"))), key=lambda f: f["name"])
-    if own:  # the owner's own hums, one per clip, always the same for the same clip
+    own = nasheeds(c)
+    if own:  # one per clip, always the same for the same clip; studio/sound.mjs muffles it
         f = own[int(hashlib.sha256(clip["id"].encode()).hexdigest(), 16) % len(own)]
         path = os.path.join(w, "hum" + os.path.splitext(f["name"])[1].lower())
         c.drive.download(f["id"], path)
-        Path(edit).write_text(json.dumps({**json.loads(Path(edit).read_text()), "hum_file": path}))
+        Path(edit).write_text(json.dumps({**json.loads(Path(edit).read_text()), "hum_file": path, "hum_muffled": bool(re.search(r"muffled|مكتوم", f["name"], re.I))}))
     if pieces:
         found = sorted(Path(pieces).rglob("*.bin")) if os.path.isdir(pieces) else []
         n = int(found[0].stem.split("-")[1]) if found else 0

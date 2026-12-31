@@ -33,7 +33,7 @@
 - **Library.** 3D places, real footage, drawings and components live in `style/athar/`. A place is filmed once, kept by GitHub, and used again by every clip. What a clip adds to the library serves the next ones.
 - **20 machines.** `render.yml` cuts the waiting clips in pieces, draws up to 20 at the same time, then joins them and adds the sound. Pieces travel locked, because this repository is public.
 - **The Qur'an.** Its text comes from Tanzil (https://tanzil.net), checked against quran.com, and its fingerprint is checked at each render. A recitation shown any other way is refused.
-- **Sound.** The original voice, short recorded sounds, no music. If nothing plays behind the voice, a soft hum. Audio files put in the Drive folder `dawaa-clips/hums` are used instead of the one in the repository. Switch: Settings.
+- **Sound.** The original voice, short recorded sounds, no music. If nothing plays behind the voice, a soft hum. With a Drive folder of nasheeds in Settings (or files in `dawaa-clips/hums`), one of them is used instead, muffled by `studio/muffle.mjs`. They stay in Drive: no audio of the owner enters the repository, and the owner answers for the right to use them. Switch: Settings.
 
 ## From the link to the post, with nobody in between
 

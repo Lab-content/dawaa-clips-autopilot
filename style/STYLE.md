@@ -87,7 +87,7 @@ If you hesitate, choose the second.
 
 - The original voice stays as it is: cut and level it, never change its speed or pitch, never add a voice.
 - **No music.** Short recorded sounds come by themselves on what appears.
-- If the source has nothing behind the voice, a soft hum (a human voice, no instrument) is put about 10 dB under it. It is chosen by listening to the pauses; `hum: true` or `false` decides otherwise. The owner's own hums, in the Drive folder `hums`, are used first.
+- If the source has nothing behind the voice, a soft hum (a human voice, no instrument) is put about 10 dB under it. It is chosen by listening to the pauses; `hum: true` or `false` decides otherwise. The owner's nasheeds (the folder in Settings) are used first: the render takes one, muffles it as if heard from the next room, and starts it where the singing is steady.
 
 ## Always
 

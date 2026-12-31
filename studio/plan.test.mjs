@@ -29,3 +29,7 @@ test("the warrior changes his distance, and never more than four groups of words
   assert.throws(() => scenes([{ type: "warrior", tone: "pink", from: 0, to: 4 }], 4), /no tone "pink"/);
   const say = "أين من ملك الأرض وولى وعزل", g = groups(say.split(" ").map((text) => ({ text }))); assert.ok(g.length <= 4); assert.equal(g.flat().map((w) => w.text).join(" "), say);
 });
+test("a nasheed starts on steady singing, not on its silent opening", async () => {
+  const { stretch } = await import("./sound.mjs"), R = 800, x = new Float32Array(60 * R * 2).map((_, i) => { const s = Math.floor(i / 2 / R); return Math.sin(i / 9) * (s < 12 ? .002 : s > 45 ? (s % 2 ? .02 : .4) : s === 12 ? .1 : .3); });
+  const at = stretch(x, R, 20); assert.ok(at >= 9 && at <= 25, String(at)); assert.equal(stretch(x, R, 80), 0);
+});

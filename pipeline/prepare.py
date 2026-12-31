@@ -29,6 +29,13 @@ class Refused(RuntimeError):
     """Nothing to gain from trying again: the owner has to do something."""
 
 
+def cookies(raw):
+    """The file of cookies as pasted: whole or in base64, with or without its first line. Only the lines YouTube needs are kept."""
+    text = raw if "\t" in raw else base64.b64decode(raw).decode()
+    lines = [x.strip("\r\n ") for x in text.splitlines()]
+    return "# Netscape HTTP Cookie File\n" + "\n".join(x for x in lines if x.count("\t") >= 6 and re.match(r"(#HttpOnly_)?\.?([\w-]+\.)*(youtube|google)\.com\t", x)) + "\n"
+
+
 def download(url, folder, only_info=False):
     """-> (path, details). Any public page yt-dlp knows (YouTube, Instagram, TikTok, Facebook...) or a direct file."""
     import yt_dlp
@@ -40,7 +47,7 @@ def download(url, folder, only_info=False):
         o["cookiefile"] = os.path.join(folder, "cookies.txt")
         raw = os.environ["YT_COOKIES"]
         with open(o["cookiefile"], "w") as f:
-            f.write(raw if "\t" in raw else base64.b64decode(raw).decode())
+            f.write(cookies(raw))
     try:
         import deno
         o["js_runtimes"] = {"deno": {"path": deno.find_deno_bin()}}  # YouTube asks for a JavaScript engine
@@ -64,7 +71,7 @@ def download(url, folder, only_info=False):
     except yt_dlp.utils.DownloadError as e:
         t = re.sub(r"\x1b\[[\d;]*m", "", str(e))
         if re.search(r"not a bot|sign in|log ?in|cookies|403|429|rate.?limit|blocked|private|unavailable|removed|empty media", t, re.I):
-            raise Refused("the site refused the download. Save the video on your device and use Upload. Detail: " + clean(t)[:200]) from None
+            raise Refused("the site refused the download. Save the video on your device and use Upload" + (", or renew YT_COOKIES: they no longer work" if os.environ.get("YT_COOKIES") and "youtu" in url else "") + ". Detail: " + clean(t)[:200]) from None
         raise RuntimeError(t[:300]) from None
     got = [f for f in glob.glob(os.path.join(folder, "in.*")) if not f.endswith((".part", ".ytdl"))]
     if not got:
