@@ -18,6 +18,11 @@ class MetaError(RuntimeError):
         self.code, self.sub = code, sub
 
 
+def no_trial(e):
+    """Instagram refuses the trial itself, not the video: too few followers, or an account that does not have it."""
+    return e.sub == 2207081 or "trial" in str(e).lower()
+
+
 class Meta:
     def __init__(self):
         need("META_PAGE_TOKEN", "IG_USER_ID", "FB_PAGE_ID")
@@ -60,7 +65,15 @@ class Meta:
                         p["trial_params"] = json.dumps({"graduation_strategy": "MANUAL"})
                     if cover:
                         p["cover_url"] = url["cover"]
-                    cid = self.call("POST", f"{self.ig}/media", **p)["id"]
+                    try:
+                        cid = self.call("POST", f"{self.ig}/media", **p)["id"]
+                    except MetaError as e:
+                        if not trial or not no_trial(e):
+                            raise
+                        log("no trial reels for this account: sent as a normal reel")
+                        trial = False
+                        del p["trial_params"]
+                        cid = self.call("POST", f"{self.ig}/media", **p)["id"]
                     for _ in range(90):
                         s = self.get(cid, fields="status_code,status")
                         if s["status_code"] == "FINISHED":

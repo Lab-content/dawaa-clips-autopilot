@@ -2,7 +2,7 @@
 // Every program sends https://host/path to http://127.0.0.1:PORT/host/path when MOCK is set.
 import fs from "node:fs"; import http from "node:http";
 export function fake({ source, words, delay = 0 }) {
-  let n = 0; const id = () => String(++n).padStart(8, "0") + "-0000-4000-8000-000000000000", db = new Map(), pages = new Map(), blocks = new Map(), files = new Map(), s = { db, pages, files, runs: [], posts: [], containers: new Map(), page: [], down: null, unclear: false, MOCK: "" };
+  let n = 0; const id = () => String(++n).padStart(8, "0") + "-0000-4000-8000-000000000000", db = new Map(), pages = new Map(), blocks = new Map(), files = new Map(), s = { db, pages, files, runs: [], posts: [], trials: [], containers: new Map(), page: [], down: null, unclear: false, MOCK: "" };
   const now = () => new Date().toISOString(), json = (r, o, c = 200) => { r.writeHead(c, { "content-type": "application/json", "access-control-allow-origin": "*" }); r.end(JSON.stringify(o)); };
   const props = (base, given, old = {}) => { const out = { ...old }; for (const [k, t] of Object.entries(db.get(base).properties)) { const type = Object.keys(t).find((x) => x !== "id" && x !== "type" && x !== "name"); if (given[k] === undefined && old[k]) continue; const v = given[k]?.[type];
     if (given[k] !== undefined && !(type in given[k])) throw new Error(`${k} is a ${type}`); if (type === "select" && v && !v.name) throw new Error("select");
@@ -40,6 +40,7 @@ export function fake({ source, words, delay = 0 }) {
       if (host === "api.groq.com") return json(r, { language: "en", words: words.map(([start, end, word]) => ({ start, end, word })) });
       if (host.startsWith("rupload") || host.startsWith("graph-video")) { s.page.push(body.length); return json(r, { success: true, id: "fb1" }); }
       if (host === "graph.facebook.com") { const o = m === "GET" ? Object.fromEntries(u.searchParams) : Object.fromEntries(new URLSearchParams(body.toString()));
+        if (p.endsWith("/media") && m === "POST" && o.trial_params) { s.trials.push(o.caption); return json(r, { error: { code: 10, error_subcode: 2207081, message: "x", error_user_msg: "The Instagram account does not meet the trial reel follower requirement to create trial reels." } }, 400); }
         if (p.endsWith("/media") && m === "POST") { const c = "c" + ++n; s.containers.set(c, { ...o, status: "FINISHED" }); return json(r, { id: c }); }
         if (p.endsWith("/media_publish")) { const c = s.containers.get(o.creation_id); if (s.unclear) { c.status = s.unclear === "online" ? "PUBLISHED" : "FINISHED"; if (s.unclear === "online") s.posts.unshift({ id: "m" + ++n, caption: c.caption }); return json(r, { error: { code: 2, message: "try later" } }, 500); } c.status = "PUBLISHED"; s.posts.unshift({ id: "m" + ++n, caption: c.caption }); return json(r, { id: s.posts[0].id }); }
         if (p.endsWith("/media")) return json(r, { data: s.posts }); if (p.endsWith("/insights")) return json(r, { data: [{ values: [{ value: o.metric === "ig_reels_avg_watch_time" ? 5000 : 120 }] }] });
