@@ -307,7 +307,7 @@ def main():
         try:
             if tries > 3:
                 raise Refused(r["Error"] or "it stopped three times without an answer")
-            c.notion.update("Sources", r["id"], {"Status": "Preparing", "Tries": tries})
+            c.notion.update("Sources", r["id"], {"Status": "Preparing", "Tries": tries, "Error": ""})
             one(c, r)
             n["ready"] += 1
         except Later as e:
