@@ -1,0 +1,23 @@
+{
+  "crowd": { "means": "a thousand small figures around one that shines. mood: dark, gold, or turn (gold, then dark at the first \"at\")", "sounds": [[0.2, "open"], [0.7, "land"]] },
+  "stairs": { "means": "a spiral of steps that never ends, a star always above", "sounds": [[0.3, "page"], [1.4, "tick"], [2.2, "tick"]] },
+  "coin": { "means": "a gold coin with two words, \"faces\": [\"…\", \"…\"]. It is tossed at the first \"at\" and shows the other", "sounds": [[0.3, "land"]], "cue": "latch" },
+  "hourglass": { "means": "an hourglass that turns over, its sand runs out", "sounds": [[0.2, "open"], [0.9, "tick"]] },
+  "bubble": { "means": "two bubbles that burst, one at each \"at\". What has no reality", "sounds": [[0.1, "drip"]], "cue": "pop" },
+  "door": { "means": "a carved door that opens on light at the first \"at\"", "sounds": [[0.2, "land"]], "cue": "latch" },
+  "shield": { "means": "arrows from every side break on a gold shield", "sounds": [[0.2, "open"], [1.0, "card"], [1.5, "card"], [2.1, "card"]] },
+  "scale": { "means": "a balance that leans at the first \"at\". heavy: left, right or even", "sounds": [[0.2, "open"]], "cue": "land" },
+  "sword": { "means": "a sword. act: raise, threat, fall (drops at the first \"at\"), hold, rest", "sounds": [[0.2, "open"]], "cue": "land" },
+  "chain": { "means": "a chain that breaks at the first \"at\"", "sounds": [[0.2, "latch"]], "cue": "key" },
+  "galaxy": { "means": "stars that open into a galaxy around a planet", "sounds": [[0.1, "open"], [0.8, "chime"]] },
+  "heart": { "means": "a gold heart that beats, each beat sends a ring", "sounds": [[0.2, "land"], [1.2, "land"]] },
+  "tree": { "means": "a tree that grows from a seed, with gold leaves", "sounds": [[0.1, "drip"], [0.8, "draw"]] },
+  "road": { "means": "steps that appear in the sand, towards a low sun", "sounds": [[0.3, "tick"], [0.9, "tick"], [1.5, "tick"]] },
+  "load": { "means": "heavy blocks with \"labels\" that fly off one by one at each \"at\", light stays", "sounds": [[0.2, "land"]], "cue": "card" },
+  "orbit": { "means": "sun and moon turn around a small dome; the other one rises at the first \"at\"", "sounds": [[0.1, "open"]], "cue": "chime" },
+  "bird": { "means": "a bird with one silver wing and one gold wing, each lights up at its \"at\"", "sounds": [[0.1, "page"]], "cue": "open" },
+  "book": { "means": "a book that opens, pages turn, light rises", "sounds": [[0.2, "page"], [0.9, "page"]] },
+  "lantern": { "means": "a pierced gold lantern that lights up", "sounds": [[0.2, "latch"], [0.8, "chime"]] },
+  "compass": { "means": "a gold compass whose needle looks for its way, then settles at the first \"at\"", "sounds": [[0.2, "open"]], "cue": "latch" },
+  "word": { "means": "one or two words (\"text\") as solid gold letters in space, for the strongest word of the clip. Never an ayah", "sounds": [[0.1, "open"], [0.5, "land"]] }
+}

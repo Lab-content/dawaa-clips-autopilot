@@ -44,8 +44,9 @@ def files(c, clip, w, media=True):
     if media:
         c.drive.download(src["Media"], path)
     c.drive.download(src["Words"], os.path.join(w, "words.json"))
+    # the text of the post was checked before delivery and is not drawn: its {{2:153}} is already the exact ayah here, which the render would take for one typed by hand
     hum = {} if c.config().get("hum", True) else {"hum": False}
-    Path(edit).write_text(json.dumps({**project, **hum, "media": path, "words": os.path.join(w, "words.json")}))
+    Path(edit).write_text(json.dumps({**project, "caption": "", **hum, "media": path, "words": os.path.join(w, "words.json")}))
     return edit
 
 

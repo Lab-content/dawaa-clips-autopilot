@@ -33,3 +33,10 @@ test("a nasheed starts on steady singing, not on its silent opening", async () =
   const { stretch } = await import("./sound.mjs"), R = 800, x = new Float32Array(60 * R * 2).map((_, i) => { const s = Math.floor(i / 2 / R); return Math.sin(i / 9) * (s < 12 ? .002 : s > 45 ? (s % 2 ? .02 : .4) : s === 12 ? .1 : .3); });
   const at = stretch(x, R, 20); assert.ok(at >= 9 && at <= 25, String(at)); assert.equal(stretch(x, R, 80), 0);
 });
+
+test("a 3D object is known, has what it needs, and moves inside its scene", () => {
+  const w = { type: "words", from: 4, to: 8 }, h = (o) => () => scenes([{ type: "hero", from: 0, to: 4, ...o }, w], 8, { footage: false, look: "cinema" });
+  assert.equal(h({ hero: "sword", act: "fall", at: 2 })()[0].hero, "sword");
+  assert.throws(h({ hero: "dragon" }), /no hero/); assert.throws(h({ hero: "coin" }), /needs "faces"/); assert.throws(h({ hero: "door", at: 6 }), /outside the scene/);
+  assert.ok(sounds(h({ hero: "door", at: 2 })()).some((e) => e.t === 2));
+});

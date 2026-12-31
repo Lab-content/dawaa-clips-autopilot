@@ -4,6 +4,7 @@
 //   node studio/render.mjs edit.json out/ --lines        only the words with their time in the finished clip, to place the scenes
 //   node studio/render.mjs edit.json out/ --check        checks the edit project and the layout of each scene
 //   node studio/render.mjs edit.json out/ --stills       a sheet with one picture per scene, to look at before the real render
+//   … --stills --at 1.2,1.4,1.6                       these moments instead (studio/motion.mjs makes a row of them)
 //   node studio/render.mjs edit.json out/ --plan         length, places, and where the source is on screen (for pipeline/render.py)
 //   node studio/render.mjs edit.json out/ --piece 2/8    one piece without sound, for one machine of many; then --join 8 puts them together
 // The look is a web page: style/<name>/template.html. It gives window.setup(data), window.draw(seconds) and window.check(); nothing here knows about the design.
@@ -21,12 +22,14 @@ const picture = e.picture !== "New visuals" && /\.mp4$/.test(media), ASPECT = pi
 verses(plan, t.words, e);
 // the words of a recitation never become captions: a verse is only shown from the verified text
 const rows = plan.filter((s) => s.type === "verse").reduce((l, v) => l.flatMap((g) => [g.filter((w) => (w.from + w.to) / 2 < v.from), g.filter((w) => (w.from + w.to) / 2 > v.to)]), [t.words]).filter((g) => g.length).flatMap((g) => lines(g, e.words_per_line, e.chars_per_line));
+// "say" on a hero: this short text instead of the words of the voice ("" for nothing)
+const own = (s) => { const w = s.say.split(/\s+/).filter(Boolean), d = (s.to - s.from - .7) / Math.max(1, w.length); return w.map((text, i) => ({ text, from: s.from + .15 + i * d, to: s.from + .15 + (i + 1) * d })); };
 // scenes where the words are written large and build up as they are said
-for (const s of plan) if (["story", "letters", "warrior"].includes(s.type) || (s.type === "words" && CLIPS[s.place])) s.rows = lines(rows.flatMap((l) => l.words).filter((w) => (w.from + w.to) / 2 >= s.from && (w.from + w.to) / 2 < s.to), 6, s.type === "warrior" ? 27 : 32).map((l, i, all) => ({ ...l, to: all[i + 1] ? l.to : s.to }));
+for (const s of plan) if (["story", "letters", "warrior", "hero"].includes(s.type) || (s.type === "words" && s.place)) s.rows = lines(s.type === "hero" && s.say !== undefined ? own(s) : rows.flatMap((l) => l.words).filter((w) => (w.from + w.to) / 2 >= s.from && (w.from + w.to) / 2 < s.to), 6, s.type === "warrior" ? 27 : 32).map((l, i, all) => ({ ...l, to: all[i + 1] ? l.to : s.to }));
 if (has("plan")) { say({ seconds, places: [...new Set(plan.map((s) => s.place).filter(Boolean))], footage: plan.filter(seen).map((s) => [s.from - .1, s.to + LATE]) }); process.exit(0); }
 
 fs.mkdirSync(out, { recursive: true }); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clip-")), src = path.join(tmp, "f"), pl = path.join(tmp, "p"); fs.mkdirSync(src); fs.mkdirSync(pl);
-const [part, of] = has("piece") ? val("piece").split("/").map(Number) : [0, 1], F0 = Math.round((frames * part) / of), F1 = Math.round((frames * (part + 1)) / of), some = plan.length <= 30 ? plan : plan.filter((_, i) => i % Math.ceil(plan.length / 30) === 0), wanted = (sheet ? some : check ? plan : []).map((s) => Math.min(frames - 1, Math.round((s.from + (s.to - s.from) * .8) * FPS))), cover = Math.min(frames - 1, Math.max(0, Math.round((e.cover_at ?? 1) * FPS)));
+const [part, of] = has("piece") ? val("piece").split("/").map(Number) : [0, 1], F0 = Math.round((frames * part) / of), F1 = Math.round((frames * (part + 1)) / of), some = plan.length <= 30 ? plan : plan.filter((_, i) => i % Math.ceil(plan.length / 30) === 0), wanted = has("at") ? val("at").split(",").map((x) => Math.min(frames - 1, Math.round(x * FPS))) : (sheet ? some : check ? plan : []).map((s) => Math.min(frames - 1, Math.round((s.from + (s.to - s.from) * .8) * FPS))), cover = Math.min(frames - 1, Math.max(0, Math.round((e.cover_at ?? 1) * FPS)));
 const name = (i) => String(i).padStart(6, "0") + ".jpg", shown = (i) => plan.some((s) => seen(s) && i / FPS >= s.from - .1 && i / FPS <= s.to + LATE);
 
 /** The frames of the source, only where a scene shows them. */
@@ -47,7 +50,7 @@ async function places(list) {
 }
 let srv; const all = [], data = { ...e, burned: picture ? e.burned : undefined, aspect: ASPECT, media: undefined, scenes: plan, words: t.words, lines: rows, seconds, fps: FPS, picture, rtl: /[\u0590-\u08ff]/.test(t.words.map((x) => x.text).join("")) };
 async function open() {
-  const b = await browser(), p = await b.newPage({ viewport: { width: 1080, height: 1920 } }), errors = []; all.push(b); p.on("pageerror", (x) => errors.push(x.message)); await p.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
+  const b = await browser(plan.some((s) => s.type === "hero")), p = await b.newPage({ viewport: { width: 1080, height: 1920 } }), errors = []; all.push(b); p.on("pageerror", (x) => errors.push(x.message)); await p.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" || r.request().url().startsWith("data:") ? r.continue() : r.abort()));
   await p.goto(`${srv.url}/${e.style}/template.html`); await p.waitForFunction(() => window.ready, null, { timeout: 15000 }).catch((x) => { throw new Error("page: " + (errors[0] ?? x.message)); }); await p.evaluate(async (d) => { await window.setup(d); await document.fonts.ready; }, data);
   const go = async (i) => { await p.evaluate((s) => window.draw(s), i / FPS); if (errors.length) throw new Error("page: " + errors[0]); }; return { check: async (i) => { await go(i); return p.evaluate(() => window.check()); }, shot: async (i, quality = 95) => { await go(i); return p.screenshot({ type: "jpeg", quality }); } };
 }
@@ -63,13 +66,14 @@ try {
   if (sheet || check) {
     source(wanted); await places(wanted); const p = await open(), bad = []; let n = 0;
     for (const i of wanted) { if (sheet) fs.writeFileSync(path.join(tmp, `s${n++}.jpg`), await p.shot(i, 85)); for (const x of await p.check(i)) bad.push(`at ${(i / FPS).toFixed(1)} s: ${x}`); }
-    if (sheet) ff("-i", path.join(tmp, "s%d.jpg"), "-vf", `scale=360:-1,tile=${Math.min(6, n)}x${Math.ceil(n / 6)}:padding=8:color=gray`, "-frames:v", 1, path.join(out, "sheet.jpg")); else if (bad.length) throw new Error("layout to correct:\n- " + bad.join("\n- "));
+    if (sheet) ff("-i", path.join(tmp, "s%d.jpg"), "-vf", `scale=360:-1,tile=${Math.min(has("at") ? 8 : 6, n)}x${Math.ceil(n / (has("at") ? 8 : 6))}:padding=8:color=gray`, "-frames:v", 1, path.join(out, "sheet.jpg")); else if (bad.length) throw new Error("layout to correct:\n- " + bad.join("\n- "));
     say({ seconds, scenes: plan.length, ...(sheet && { sheet: path.join(out, "sheet.jpg"), layout: bad.length ? bad : "clean", places: plan.map((s) => s.place ?? s.type) }) });
   } else {
     if (!has("join")) {
       source(); await places(); const n = Math.max(1, Math.min(os.cpus().length, Math.ceil((F1 - F0) / 45))), files = Array.from({ length: n }, (_, i) => path.join(tmp, `v${i}.mp4`)), at = (i) => F0 + Math.round(((F1 - F0) * i) / n);
       await Promise.all(files.map((f, i) => slice(at(i), at(i + 1), f))); join(files, has("piece") ? path.join(out, `piece-${part}.mp4`) : path.join(tmp, "all.mp4"));
       if (cover >= F0 && cover < F1) fs.writeFileSync(path.join(out, "cover.jpg"), await (await open()).shot(cover, 92));
+      await Promise.all(all.splice(0).map((b) => b.close().catch(() => {}))); // their memory is needed for the sound
     }
     if (!has("piece")) {
       const wav = path.join(tmp, "sound.wav"), s = mix({ media, parts, plan, words: w.words, seconds, hum: e.hum, hum_file: e.hum_file, hum_muffled: e.hum_muffled, quiet: e.quiet, out: wav, tmp });
