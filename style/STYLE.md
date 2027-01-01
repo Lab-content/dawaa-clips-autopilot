@@ -36,7 +36,7 @@ All have `type`, `from`, `to`.
 | `story` | `pose`: `stand walk reach dua sad kneel kneeldua sujood`, or a list `[{ "do": "stand" }, { "do": "kneeldua", "at": 15.6 }]`, or `false`; `ring`: `whole broken none`, same form; `things`: `coin heart house book crown star date drop lamp stone seed`; `do`: `gather scatter pile grow fall row`; `scale`: `{ "left": ["heart"], "right": ["coin"] }` with `heavy`: `left right even`; `rain`: true; `tone`: `night green slate dawn sand`; `at` |
 | `letters` | the words of the voice in large letters. `tone`: `cream` or `green` |
 | `warrior` | the words of the voice around him. `shot`: `full`, `far`, `close`; `tone`: `storm` (grey), `night` (blue), `ember` (dark red). Left out, they take turns |
-| `hero` | **the visual hook**: a 3D object in gold, glass or stone that moves with the voice, over a `place` (or `"place": false` for deep green). `hero`: a name of `style/athar/heroes.json`, which says what each means and takes (`act`, `mood`, `faces`, `labels`, `text`); `at`: a time or a list, the exact moment it breaks, opens, falls or turns; `say`: a short text instead of the words of the voice, `""` for none; `ref` under it |
+| `hero` | **the visual hook**: a 3D object in gold, glass or stone that moves with the voice, over a `place` (or `"place": false` for deep green). With `band` it can have `"speaker": true` and stands above him. `hero`: a name of `style/athar/heroes.json`, which says what each means and takes (`act`, `mood`, `faces`, `labels`, `text`); `at`: a time or a list, the exact moment it breaks, opens, falls or turns; `say`: a short text instead of the words of the voice, `""` for none; `ref` under it |
 | `verse` | `ayah`: `"2:153"` or `"94:5-6"`; `words`: `[7, 10]` for a passage. Nothing else |
 | `hadith` | `text`, `ref`, `source` (the page where you read it) |
 | `end` | the mark, `text` optional. The last 1.5 to 2.5 s, only if the voice is finished or fading |
@@ -53,12 +53,13 @@ Any scene can also have `place` (what is behind it), `speaker`, `tone`, `sfx` (`
 
 ## A source that already has captions
 
-Look at a few frames first. **Never two captions at once: the clip must look made once.** Two ways, choose one for the entire clip:
+Look at a few frames first. **Never two captions at once: the clip must look made once.** Three ways, choose one for the entire clip:
 
 1. **Keep theirs** (readable, correct, in good taste): `look: "speaker"` and `"burned": [19, 62]` on the edit: the top of the head and the bottom of their captions, in % of the height of the source. Ours are switched off (`"trim": 3` also cuts 3% off each side, for a piece of a logo at the edge), theirs stay complete inside the safe area, and only our animation is added above the speaker. No `words`, `letters` or `story` scene. A tall source uses `footage` with `shape: "full"`, a wide one `footage` without `shape`. What we write never repeats their words. A recited ayah still needs its own `verse` scene without the speaker, so that no mistake of theirs is shown.
-2. **Leave their picture out** (ugly, wrong, half hidden, words over the face, a repost full of logos): `picture: "New visuals"` with `look: "cinema"`, only our words.
+2. **Keep only a clean band of their picture** (a tall source, well lit, whose face is free of text and logos, with captions below it): `look: "speaker"` and `"band": [21, 61]`: the top and the bottom of the clean part, in % of the height, 25 to 50% high. The band melts into our picture, our captions stand on its lower edge, and above him come `hero` objects or drawings with `"speaker": true`. No `footage` scene. Look at every shot of the source first: where it shows a card, a title or an advert, our own scene without the speaker takes over, and begins 0.5 s before it. Nothing that grows or stands (tree, palm) above a head: it seems to come out of it.
+3. **Leave their picture out** (ugly, wrong, half hidden, words over the face, a repost full of logos): `picture: "New visuals"` with `look: "cinema"`, only our words.
 
-If you hesitate, choose the second.
+If you hesitate, choose the last.
 
 ## Rhythm
 

@@ -40,3 +40,11 @@ test("a 3D object is known, has what it needs, and moves inside its scene", () =
   assert.throws(h({ hero: "dragon" }), /no hero/); assert.throws(h({ hero: "coin" }), /needs "faces"/); assert.throws(h({ hero: "door", at: 6 }), /outside the scene/);
   assert.ok(sounds(h({ hero: "door", at: 2 })()).some((e) => e.t === 2));
 });
+
+test("a word is corrected only beside its neighbour, and a clean band puts a 3D object above the speaker", () => {
+  const w = [[0, 1, "a"], [1, 2, "b"], [2, 3, "c"], [3, 4, "b"]], t = timeline([{ from: 0, to: 4 }], w, { "c b": "c d" });
+  assert.deepEqual(t.words.map((x) => x.text), ["a", "b", "c", "d"]); assert.throws(() => timeline([{ from: 0, to: 4 }], w, { "c b": "d" }), /as many words/);
+  const s = [{ type: "hero", hero: "heart", speaker: true, from: 0, to: 5 }];
+  assert.throws(() => scenes(s, 5, { look: "speaker" }), /"speaker" is for/); assert.equal(scenes(s, 5, { look: "speaker", band: [21, 61] }).length, 1);
+  assert.throws(() => scenes(s, 5, { look: "speaker", band: [0, 90] }), /"band" is/);
+});

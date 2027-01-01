@@ -15,13 +15,14 @@ export function snap(parts, words, total) {
   });
 }
 
-/** Words with their time in the finished clip. `fix` corrects words the transcription heard wrong: { "wrong": "right" }. */
+/** Words with their time in the finished clip. `fix` corrects words the transcription heard wrong: { "wrong": "right" }, or only beside another word: { "two wrong": "two right" }. */
 export function timeline(parts, words, fix = {}) {
   let out = []; let at = 0;
   for (const p of parts) {
     for (const [a, b, w] of words) if ((a + b) / 2 >= p.from && (a + b) / 2 <= p.to) out.push({ from: +(at + Math.max(0, a - p.from)).toFixed(3), to: +(at + Math.min(p.to, b) - p.from).toFixed(3), text: fix[w] ?? w });
     at += p.to - p.from;
   }
+  for (const [a, b] of Object.entries(fix)) { const A = a.split(" "), B = b.split(" "); if (A.length < 2) continue; if (A.length !== B.length) throw new Error(`fix "${a}": as many words on each side`); const raw = words.filter(([x, y]) => parts.some((p) => (x + y) / 2 >= p.from && (x + y) / 2 <= p.to)).map((x) => x[2]); if (raw.length === out.length) for (let i = 0; i + A.length <= raw.length; i++) if (A.every((x, k) => raw[i + k] === x)) B.forEach((x, k) => (out[i + k].text = x)); }
   // the salutation is written with its own sign
   const S = ["صلي", "الله", "عليه", "وسلم"]; for (let i = 0; i + 3 < out.length; i++) if (S.every((x, k) => clean(out[i + k].text) === x)) out.splice(i, 4, { from: out[i].from, to: out[i + 3].to, text: "ﷺ" + (/[.،,!؟]$/.exec(out[i + 3].text)?.[0] ?? "") });
   return { words: out, seconds: +at.toFixed(3) };
@@ -66,7 +67,7 @@ export function verses(plan, words, e) {
 }
 
 /** The scenes of a clip, without holes, or an error that says what to correct. A clip is always a new edit: the source is only seen in short pieces. */
-export function scenes(list, seconds, { footage = true, look, burned, wide } = {}) {
+export function scenes(list, seconds, { footage = true, look, burned, band, wide } = {}) {
   if (!Array.isArray(list) || !list.length) throw new Error("the edit has no scenes: a clip is always a new edit");
   const max = seconds > 180 ? 12 : 8, out = [], bad = []; let at = 0;
   for (const s of list) {
@@ -79,7 +80,7 @@ export function scenes(list, seconds, { footage = true, look, burned, wide } = {
     if (s.type === "story") { for (const [key, all] of [["pose", POSES], ["ring", ["whole", "broken", "none"]]]) for (const x of [s[key] ?? []].flat()) { const v = x.do ?? x; if (v !== false && !all.includes(v)) bad.push(`${n}: no ${key} "${v}" (${all.join(", ")})`); } if (s.do && !DOES.includes(s.do)) bad.push(`${n}: no do "${s.do}" (${DOES.join(", ")})`); if (s.do && !s.things?.length) bad.push(`${n}: "do" needs "things"`); for (const x of [s.things ?? [], s.scale?.left ?? [], s.scale?.right ?? []].flat()) if (!THINGS.includes(x)) bad.push(`${n}: no thing "${x}" (${THINGS.join(", ")})`); if (s.tone && !TONE.includes(s.tone)) bad.push(`${n}: no tone "${s.tone}" (${TONE.join(", ")})`); }
     if (s.type === "hero") { if (!HEROES[s.hero]) bad.push(`${n}: no hero "${s.hero}" (${Object.keys(HEROES).join(", ")})`); for (const x of [s.at ?? []].flat()) if (!(x >= s.from && x <= to)) bad.push(`${n}: "at" ${x} is outside the scene`); }
     if (s.type === "warrior") for (const [key, all] of [["tone", SKIES], ["shot", SHOTS]]) if (s[key] && !all.includes(s[key])) bad.push(`${n}: no ${key} "${s[key]}" (${all.join(", ")})`);
-    if (s.speaker && ["footage", "end", "story", "letters", "warrior", "hero"].includes(s.type)) bad.push(`${n}: "speaker" is for a scene with an animation, not for ${s.type}`);
+    if (s.speaker && ["footage", "end", "story", "letters", "warrior", ...(band ? [] : ["hero"])].includes(s.type)) bad.push(`${n}: "speaker" is for a scene with an animation, not for ${s.type}`);
     let v; if (s.type === "verse") { if (s.text || s.ref) bad.push(`${n}: a verse has no "text" and no "ref", only "ayah": the exact text is put there by itself`); else try { v = ayah(s.ayah, s.words); } catch (x) { bad.push(`${n}: ${x.message}`); } }
     if (s.from < at - 0.05 || to - s.from < 0.8) bad.push(`${n}: it overlaps the one before, or lasts less than 0.8 s`);
     if (seen(s) && !footage) bad.push(`${n}: no footage here, the source has no picture or the owner wants new visuals only`);
@@ -91,6 +92,8 @@ export function scenes(list, seconds, { footage = true, look, burned, wide } = {
   if (seconds - at >= 0.8) out.push({ type: "words", from: at, to: seconds }); else if (out.length) out.at(-1).to = seconds;
   for (const s of out) { const m = FLAT.includes(s.type) ? 20 : max; if (s.to - s.from > m) bad.push(`from ${s.from.toFixed(1)} to ${s.to.toFixed(1)} s nothing changes: ${m} s at most`); };
   const alone = out.filter((s) => s.type === "footage" && !beside(s)).reduce((n, s) => n + s.to - s.from, 0), free = out.filter((s) => !FLAT.includes(s.type)), sum = (l) => l.reduce((n, s) => n + s.to - s.from, 0);
+  // only a band of the source is clean (no caption, no logo in it): nothing else of it is ever shown
+  if (band) { if (burned) bad.push('"band" shows our captions, "burned" keeps theirs: choose one'); if (wide || !Array.isArray(band) || band.length !== 2 || !(band[0] >= 0 && band[1] <= 100 && band[1] - band[0] >= 25 && band[1] - band[0] <= 50)) bad.push('"band" is [top, bottom] of the clean part of a tall source, in % of its height, 25 to 50% high'); for (const s of out) if (s.type === "footage") bad.push(`scene at ${s.from} s: with "band" the speaker is only shown in scenes with "speaker": true`); }
   // captions already in the source are kept, and ours stay away from them: never two captions at once
   if (burned) {
     if (!Array.isArray(burned) || burned.length !== 2 || !(burned[0] >= 0 && burned[1] > burned[0] + 5 && burned[1] <= 100)) bad.push('"burned" is [top of the head, bottom of the captions], in % of the height of the source');
