@@ -2,6 +2,7 @@
   "crowd": { "means": "a thousand small figures around one that shines. mood: dark, gold, or turn (gold, then dark at the first \"at\")", "sounds": [[0.2, "open"], [0.7, "land"]] },
   "stairs": { "means": "a spiral of steps that never ends, a star always above", "sounds": [[0.3, "page"], [1.4, "tick"], [2.2, "tick"]] },
   "coin": { "means": "a gold coin with two words, \"faces\": [\"…\", \"…\"]. It is tossed at the first \"at\" and shows the other", "sounds": [[0.3, "land"]], "cue": "latch" },
+  "jar": { "means": "a jar. mood: gold or clay; act: break (falls to pieces at the first \"at\") or last (a light says it stays). What perishes and what lasts", "sounds": [[0.2, "land"]], "cue": "card" },
   "hourglass": { "means": "an hourglass that turns over, its sand runs out", "sounds": [[0.2, "open"], [0.9, "tick"]] },
   "bubble": { "means": "two bubbles that burst, one at each \"at\". What has no reality", "sounds": [[0.1, "drip"]], "cue": "pop" },
   "door": { "means": "a carved door that opens on light at the first \"at\"", "sounds": [[0.2, "land"]], "cue": "latch" },
