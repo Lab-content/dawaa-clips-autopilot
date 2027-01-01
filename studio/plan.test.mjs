@@ -47,4 +47,5 @@ test("a word is corrected only beside its neighbour, and a clean band puts a 3D 
   const s = [{ type: "hero", hero: "heart", speaker: true, from: 0, to: 5 }];
   assert.throws(() => scenes(s, 5, { look: "speaker" }), /"speaker" is for/); assert.equal(scenes(s, 5, { look: "speaker", band: [21, 61] }).length, 1);
   assert.throws(() => scenes(s, 5, { look: "speaker", band: [0, 90] }), /"band" is/);
+  const o = { look: "speaker", band: [0, 80, 49, 100] }; assert.equal(scenes(s, 5, { ...o, wide: true }).length, 1); assert.throws(() => scenes(s, 5, o), /"band" is/); assert.equal(scenes(s, 5, { ...o, known: false }).length, 1);
 });
