@@ -68,7 +68,7 @@ export function verses(plan, words, e) {
 
 /** `known`: false where the source is not there (the plan made before it is downloaded): its shape was checked at delivery. */
 /** The scenes of a clip, without holes, or an error that says what to correct. A clip is always a new edit: the source is only seen in short pieces. */
-export function scenes(list, seconds, { footage = true, look, burned, band, wide, known = true } = {}) {
+export function scenes(list, seconds, { footage = true, look, burned, band, wide, aspect = wide ? 16 / 9 : 9 / 16, known = true } = {}) {
   if (!Array.isArray(list) || !list.length) throw new Error("the edit has no scenes: a clip is always a new edit");
   const max = seconds > 180 ? 12 : 8, out = [], bad = []; let at = 0;
   for (const s of list) {
@@ -94,7 +94,7 @@ export function scenes(list, seconds, { footage = true, look, burned, band, wide
   for (const s of out) { const m = FLAT.includes(s.type) ? 20 : max; if (s.to - s.from > m) bad.push(`from ${s.from.toFixed(1)} to ${s.to.toFixed(1)} s nothing changes: ${m} s at most`); };
   const alone = out.filter((s) => s.type === "footage" && !beside(s)).reduce((n, s) => n + s.to - s.from, 0), free = out.filter((s) => !FLAT.includes(s.type)), sum = (l) => l.reduce((n, s) => n + s.to - s.from, 0);
   // only a band of the source is clean (no caption, no logo in it): nothing else of it is ever shown
-  if (band) { if (burned) bad.push('"band" shows our captions, "burned" keeps theirs: choose one'); for (const x of [band, ...out.flatMap((s) => (s.band ? [s.band] : []))]) { const [a, b, l = 0, r = 100] = Array.isArray(x) ? x : [], tall = ((b - a) / (r - l)) * 1080 / (wide ? 16 / 9 : 9 / 16); if (!(a >= 0 && b <= 100 && l >= 0 && r <= 100 && b > a && r > l && (!known || (tall >= 480 && tall <= 960)))) bad.push(`"band" is [top, bottom, left, right] of the clean part of the source, in % (left and right can be left out). Across the screen it must be 480 to 960 px high, this one is ${Math.round(tall)}`); } for (const s of out) if (s.type === "footage") bad.push(`scene at ${s.from} s: with "band" the speaker is only shown in scenes with "speaker": true`); }
+  if (band) { if (burned) bad.push('"band" shows our captions, "burned" keeps theirs: choose one'); for (const x of [band, ...out.flatMap((s) => (s.band ? [s.band] : []))]) { const [a, b, l = 0, r = 100] = Array.isArray(x) ? x : [], tall = ((b - a) / (r - l)) * 1080 / aspect; if (!(a >= 0 && b <= 100 && l >= 0 && r <= 100 && b > a && r > l && (!known || (tall >= 480 && tall <= 960)))) bad.push(`"band" is [top, bottom, left, right] of the clean part of the source, in % (left and right can be left out). Across the screen it must be 480 to 960 px high, this one is ${Math.round(tall)}`); } for (const s of out) if (s.type === "footage") bad.push(`scene at ${s.from} s: with "band" the speaker is only shown in scenes with "speaker": true`); }
   // captions already in the source are kept, and ours stay away from them: never two captions at once
   if (burned) {
     if (!Array.isArray(burned) || burned.length !== 2 || !(burned[0] >= 0 && burned[1] > burned[0] + 5 && burned[1] <= 100)) bad.push('"burned" is [top of the head, bottom of the captions], in % of the height of the source');
