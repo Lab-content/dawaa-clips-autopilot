@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { Say } from "@/lib/at";
 import { guard } from "@/lib/auth";
 import { find, dir } from "@/lib/drive";
-import { archive, configOf, create, DEFAULTS, get, put, query, update, type Config } from "@/lib/notion";
-import { start } from "@/lib/github";
+import { archive, configOf, create, DEFAULTS, get, infoOf, put, query, update, type Config } from "@/lib/notion";
+import { running, start } from "@/lib/github";
+import { missing } from "@/lib/places";
 import { addLinks, between, choices, kick, range } from "@/lib/sources";
 
 export const maxDuration = 60;
@@ -48,6 +49,13 @@ const ACTIONS: Record<string, (b: Body) => Promise<object | void>> = {
   },
   async render(b) { const c = await get("Clips", b.id); if (!c.Project || c.Status !== "Failed") throw new Say("There is nothing to render again."); await update("Clips", c.id, { Status: "To render", Error: "", Tries: 0 }); await kick("render"); },
   async facebook(b) { const c = await get("Clips", b.id); if (c.Status !== "Published" || c["Facebook id"]) throw new Say("There is nothing to send."); await start("post", { facebook: c.id }); return { note: "Sending to Facebook. It takes a few minutes." }; },
+  async send(b) { // TikTok and YouTube, through Buffer
+    const asked = String(b.to ?? "").split(","), [c, rows] = await Promise.all([get("Clips", b.id), query("System", { Kind: ["Setting", "Info"] })]), to = missing(c, configOf(rows), infoOf<{ tests?: [string, boolean, string][] }>(rows, "meta", {}).tests).filter((p) => asked.includes(p));
+    if (!to.length) throw new Say("There is nothing to send.");
+    if (await running("post")) throw new Say("A clip is leaving right now. Try again in a few minutes.");
+    await start("post", { send: c.id, to: to.join(",") });
+    return { note: `Sending to ${to.join(" and ")}. It takes a few minutes.` };
+  },
   async settle(b) { // Meta never answered: the owner looked at the account
     const c = await get("Clips", b.id);
     if (c.Status !== "Publishing") throw new Say("This clip is already settled.");
@@ -64,7 +72,7 @@ const ACTIONS: Record<string, (b: Body) => Promise<object | void>> = {
     await put(rows, "Setting", "settings", c);
   },
   async dismiss(b) { const a = await get("System", b.id); if (a.Kind === "Alert") await archive(a.id); },
-  async check() { await start("post", { check: "true" }); return { note: "Checking Instagram and Facebook. The answer is here in about a minute." }; },
+  async check() { await start("post", { check: "true" }); return { note: "Checking the accounts. The answer is here in about a minute." }; },
 };
 
 export async function POST(req: Request) {

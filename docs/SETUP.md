@@ -1,4 +1,4 @@
-# Setup, about 35 minutes, all in the browser
+# Setup, about 35 minutes (TikTok and YouTube: 10 more), all in the browser
 
 Paste keys only into GitHub, Vercel and Claude's secure form. **Never in a chat.**
 
@@ -57,7 +57,7 @@ Optional:
 | `GROQ_API_KEY` | https://console.groq.com/keys. Writes down an hour of sound in about a minute instead of an hour. The sound is then sent to Groq |
 | `YT_COOKIES` | YouTube refuses downloads from GitHub without it (tested on 30 December 2026). The simple way is to upload the file in the app instead. Cookies of a **spare** Google account, never your main one: YouTube can block an account used this way. In a new private window with this one tab: sign in to YouTube with the spare account, go to `youtube.com/robots.txt`, export the cookies of this site (Chrome extension *Get cookies.txt LOCALLY*, allowed in private windows), close the window at once, then paste the whole file in the GitHub secret, never in a chat. To test: Actions → prepare → Run workflow → `sites` = `true` |
 
-Then, in the app: *Settings → Check Instagram and Facebook*.
+Then, in the app: *Settings → Check the accounts*.
 
 ## 7. The editor · 2 min
 
@@ -70,3 +70,17 @@ Use the skill make-clips.
 ## 8. First test
 
 Leave **Live off**. Add one short link with *1 video, 20 seconds*. When the clip is in the queue, watch it in the app. If you like it, turn Live on.
+
+## 7. TikTok and YouTube · 10 min, optional
+
+Both go through Buffer's **free** plan: 3 accounts, no card.
+
+1. https://buffer.com → create a free account.
+2. In Buffer: *Channels* → connect **TikTok**. Use a **business** TikTok account (TikTok app → Settings → Account → Switch to Business Account), otherwise Buffer may only send a reminder.
+3. Connect **YouTube** with the Google account that owns the channel. Allow everything it asks for.
+4. Connect only the accounts of this page: with two TikTok accounts in Buffer, nothing is sent, because the right one would be a guess.
+5. In Buffer: *Settings → API* → create a key. Tick posts (read and write), account (read), **assets:read** and **assets:write**. A key without the last two cannot send a video.
+6. Save it as the GitHub secret `BUFFER_KEY`, never in a chat.
+7. In the app: *Settings → Check the accounts*. TikTok and YouTube appear in the list with the name of each account. Check that the names are right.
+8. Try **one** clip: open a posted clip → *More → Send to TikTok and YouTube*. Look at both apps: is it there, and public?
+9. Then turn on the two switches in *Settings → Posting*.

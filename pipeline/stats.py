@@ -3,7 +3,7 @@ import datetime as dt
 
 from .ctx import Ctx, now, parse, run_main
 from .meta import Meta, MetaError
-from .post import check
+from .post import Poster, check
 
 METRICS = {"Views": "views", "Reach": "reach", "Likes": "likes", "Shares": "shares", "Saves": "saved"}
 
@@ -29,6 +29,7 @@ def main():
         if o:
             c.notion.update("Clips", clip["id"], o)
             n += 1
+    Poster(c, m).late()
     print(f"stats: {n} clips updated")
     return check(c, m)
 

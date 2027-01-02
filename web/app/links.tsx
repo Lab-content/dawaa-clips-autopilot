@@ -10,7 +10,7 @@ export const SAY: Record<string, string> = { "": "Waiting", New: "Waiting", Prep
 const pc = (s: Row, d: P["d"]) => ((s.Mode || d.config.mode) === "Full audio" ? "whole audio" : `${s.Clips || d.config.clips} × ${span(s.Shortest || d.config.shortest, s.Longest || d.config.longest)}`);
 
 export const making = (s: string) => ["New", "", "Preparing", "Ready", "Editing"].includes(s);
-const STEPS: [string, string, string][] = [["Download", "down", "The original is saved in your Drive"], ["Words", "words", "Everything that is said, written down"], ["Montage", "cut", "The editor builds the new video"], ["Video", "clip", "It is rendered and checked"], ["Post", "send", "Instagram, then Facebook"]];
+const STEPS: [string, string, string][] = [["Download", "down", "The original is saved in your Drive"], ["Words", "words", "Everything that is said, written down"], ["Montage", "cut", "The editor builds the new video"], ["Video", "clip", "It is rendered and checked"], ["Post", "send", "Instagram, then your other accounts"]];
 /** How far a link is: 0 to 5, and whether something moves right now. */
 export function step(s: Row, clips: Row[]): [number, boolean] {
   if (["", "New"].includes(s.Status)) return [.2, true]; if (s.Status === "Preparing") return [1.3, true]; if (s.Status === "Ready") return [2.1, true]; if (s.Status === "Editing") return [2.6, true];

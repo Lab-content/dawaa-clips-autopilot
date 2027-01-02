@@ -1,11 +1,14 @@
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from pipeline.ctx import clean  # noqa: E402
 from pipeline.notion import Notion, to_prop  # noqa: E402
+from pipeline.buffer import Buffer, BufferError  # noqa: E402
 from pipeline.post import caption, norm, tags  # noqa: E402
 from pipeline.prepare import Refused, cookies, differ, download, readable  # noqa: E402
 
@@ -96,6 +99,51 @@ class Tests(unittest.TestCase):
         for bad in ("file:///etc/passwd", "", "ytsearch:x"):
             with self.assertRaises(Refused):
                 download(bad, "/tmp")
+
+
+class Places(unittest.TestCase):
+    def setUp(self):
+        os.environ["BUFFER_KEY"], os.environ["MOCK"] = "bufferkey1", "http://127.0.0.1:9"
+
+    def tearDown(self):
+        del os.environ["BUFFER_KEY"], os.environ["MOCK"]
+
+    def test_a_large_video_goes_in_pieces(self):
+        got = []
+
+        def patch(url, data, headers, timeout):
+            got.append((int(headers["Upload-Offset"]), data))
+            done = sum(len(d) for _, d in got) == 10
+            return mock.Mock(status_code=200 if done else 204, json=lambda: {"id": "a1", "status": "ready"})
+        with tempfile.NamedTemporaryFile() as f, mock.patch("pipeline.buffer.PIECE", 4), mock.patch("pipeline.buffer.requests.patch", patch):
+            f.write(b"0123456789")
+            f.flush()
+            b = Buffer()
+            b.begin = lambda *a: "http://x/1"
+            self.assertEqual([b.upload(f.name, "o"), b.upload(f.name, "o")], ["a1", "a1"])
+        self.assertEqual(got, [(0, b"0123"), (4, b"4567"), (8, b"89")])
+
+    def test_never_a_guess_about_the_account(self):
+        b, c = Buffer(), {"id": "1", "service": "tiktok", "isDisconnected": False, "isLocked": False}
+        for have in ([], [c, {**c, "id": "2"}], [{**c, "isDisconnected": True}]):
+            b._channels = have
+            with self.assertRaises(BufferError):
+                b.channel("TikTok")
+        b._channels = [c]
+        self.assertEqual(b.channel("TikTok")["id"], "1")
+
+    def test_titles_and_lengths(self):
+        sent = []
+        b = Buffer()
+        b._channels = [{"id": s, "org": "o", "service": s, "isDisconnected": False, "isLocked": False} for s in ("tiktok", "youtube")]
+        b.seen, b.upload, b.ask = (lambda *a: None), (lambda *a: "a1"), lambda q, tries, i: sent.append(i) or {"createPost": {"post": {"id": "p"}}}
+        for place, s in (("YouTube", 60), ("YouTube", 400), ("TikTok", 60)):
+            b.send(place, "v", "<" + "ب" * 150, "🎙" * 1500 + "<x>", s)
+        self.assertEqual([x["metadata"]["youtube"]["type"] for x in sent[:2]], ["short", "regularVideo"])
+        self.assertEqual(sent[0]["metadata"]["youtube"]["title"], "ب" * 100)
+        self.assertNotIn("<", sent[0]["text"])
+        self.assertEqual(sent[2]["text"], "🎙" * 1100)
+        self.assertNotIn("metadata", sent[2])
 
 
 if __name__ == "__main__":

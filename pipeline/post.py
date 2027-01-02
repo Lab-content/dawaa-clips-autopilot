@@ -2,17 +2,20 @@
 
   python -m pipeline.post --clip ID --slot 2027-01-02T12:00
   python -m pipeline.post --facebook ID    sends a clip that is already on Instagram to the Page
+  python -m pipeline.post --send ID --to TikTok,YouTube    sends a clip that is already on Instagram there, through Buffer
   python -m pipeline.post --recover        settles a clip that was left in the middle of a publication
   python -m pipeline.post --check          are the Meta token and the two accounts right?
 A clip is never published twice: Notion says "Publishing" BEFORE Meta is asked to publish, and an unclear answer is checked, never guessed.
 """
 import argparse
+import datetime as dt
 import os
 import re
 import tempfile
 
+from .buffer import PLACES, Buffer, BufferError
 from .check import problems
-from .ctx import Ctx, clean, iso, now, run_main
+from .ctx import Ctx, clean, iso, now, parse, run_main
 from .meta import Meta, MetaError
 
 
@@ -95,6 +98,8 @@ class Poster:
             self.online(clip, r["id"])
             if self.cfg["facebook"]:
                 self.facebook(clip, video, text, m["seconds"])
+            self.elsewhere(clip, video, text, m["seconds"], [p for p in PLACES if self.cfg[p.lower()]])
+        self.late()
         print("published")
         return 0
 
@@ -106,14 +111,76 @@ class Poster:
             pass
         self.c.alert("Clip published", clip["Name"], "ok", clip["Post link"])
 
+    def said(self, clip, place, why=""):
+        """The Error of a clip that is online: one line for each place that refused it."""
+        return "\n".join([x for x in (clip["Error"] or "").split("\n") if x and not x.startswith(f"{place}: ")] + ([f"{place}: {' '.join(clean(why).split())[:300]}"] if str(why) else []))
+
     def facebook(self, clip, video, text, seconds):
         try:
-            self.set(clip, Facebook_id=self.m.page_video(video, text, seconds), Error="")
+            self.set(clip, Facebook_id=self.m.page_video(video, text, seconds), Error=self.said(clip, "Facebook"))
             return 0
         except Exception as e:  # noqa: BLE001  Instagram is already online: this must never look like a failed post
-            self.set(clip, Error=f"Facebook: {clean(e)[:300]}")
+            self.set(clip, Error=self.said(clip, "Facebook", e))
             self.c.alert("Facebook failed", f"{clip['Name']} is on Instagram. Open it and choose “Send to Facebook again”.", "warn")
             return 1
+
+    def elsewhere(self, clip, video, text, seconds, places):
+        """TikTok and YouTube. Instagram is already online: whatever happens here, the post stays a good one."""
+        places = [p for p in places if not clip.get(f"{p} id")]
+        if not places:
+            return 0
+        ids, bad = {}, []
+        try:
+            b = Buffer()
+        except BufferError as e:
+            b, bad = None, [(p, e) for p in places]
+        for p in places if b else []:
+            try:
+                ids[p] = b.send(p, video, clip["Name"], text, seconds)
+                self.set(clip, **{f"{p} id": ids[p], "Error": self.said(clip, p)})
+            except Exception as e:  # noqa: BLE001
+                bad.append((p, e))
+        return self.settle(clip, b, ids, bad, wait=True)
+
+    def settle(self, clip, b, ids, bad=(), wait=False):
+        """Writes down what the networks answered. No answer yet: the next post or the daily numbers ask again."""
+        bad = list(bad)
+        try:
+            for p, (state, x) in ((b.wait(ids) if wait else b.states(ids)) if ids else {}).items():
+                if state == "sent" and (x or not wait):  # still no link at the second look: the account's own page
+                    self.set(clip, **{f"{p} link": x or b.channel(p)["externalLink"]})
+                elif state == "error":
+                    self.set(clip, **{f"{p} id": ""})
+                    bad.append((p, x))
+            for p, why in bad:
+                self.set(clip, Error=self.said(clip, p, why))
+            if bad:
+                names = " and ".join(p for p, _ in bad)
+                self.c.alert(f"{names} failed", f"{clip['Name']} is on Instagram, not on {names}. Open it: the reason is there, and a button to send it again.", "warn")
+        except Exception as e:  # noqa: BLE001
+            print(f"TikTok and YouTube: not finished ({type(e).__name__}), asked again later")
+        return 1 if bad else 0
+
+    def late(self):
+        """Clips that left for TikTok or YouTube and whose link is not known yet."""
+        if not os.environ.get("BUFFER_KEY"):
+            return
+        try:
+            for clip in self.n.query("Clips", Status="Published"):
+                ids = {p: clip[f"{p} id"] for p in PLACES if clip.get(f"{p} id") and not clip.get(f"{p} link")}
+                if ids and clip["Published at"] and now() - parse(clip["Published at"]) < dt.timedelta(days=14):
+                    self.settle(clip, Buffer(), ids)
+        except Exception as e:  # noqa: BLE001  the post itself went well
+            print(f"TikTok and YouTube: links not read ({type(e).__name__})")
+
+    def more(self, cid, to):
+        """The button of a clip: the places the owner said yes to, if it is not there yet."""
+        clip = self.n.get(cid)
+        if clip["Status"] != "Published":
+            print("nothing to send")
+            return 0
+        with tempfile.TemporaryDirectory() as w:
+            return self.elsewhere(clip, self.c.drive.download(clip["Video"], os.path.join(w, "v.mp4")), self.text(clip), clip["Length"] or 0, [p for p in PLACES if p in (to or "").split(",")])
 
     def again(self, cid):
         clip = self.n.get(cid)
@@ -155,8 +222,15 @@ def check(c, m):
             c.alert("Renew the Meta token", f"{left:.0f} days left. See docs/SETUP.md, step 5.", "error")
     except MetaError:
         pass
+    on = [p for p in PLACES if c.config()[p.lower()]]
+    if os.environ.get("BUFFER_KEY") or on:
+        try:
+            lines = Buffer().check(PLACES)
+        except BufferError as e:
+            lines = [[p, False, str(e)[:200]] for p in PLACES]
+        out += [x for x in lines if x[1] or x[0] in on or not any(y[1] for y in lines)]
     c.info("meta", {"at": iso(now()), "tests": out})
-    print("\n".join(f"{'ok ' if ok else 'BAD'} {n} {t}" for n, ok, t in out))
+    print("\n".join(f"{'ok ' if ok else 'BAD'} {n} {'' if n in PLACES else t}" for n, ok, t in out))  # account names stay out of public logs
     return 0 if all(ok for _, ok, _ in out) else 1
 
 
@@ -165,6 +239,8 @@ def main():
     a.add_argument("--clip")
     a.add_argument("--slot")
     a.add_argument("--facebook")
+    a.add_argument("--send")
+    a.add_argument("--to")
     a.add_argument("--recover", action="store_true")
     a.add_argument("--check", action="store_true")
     a = a.parse_args()
@@ -172,7 +248,7 @@ def main():
     if a.check:
         return check(c, m)
     p = Poster(c, m)
-    return p.again(a.facebook) if a.facebook else p.recover() if a.recover else p.publish(a.clip, a.slot)
+    return p.again(a.facebook) if a.facebook else p.more(a.send, a.to) if a.send else p.recover() if a.recover else p.publish(a.clip, a.slot)
 
 
 if __name__ == "__main__":

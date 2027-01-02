@@ -10,13 +10,13 @@
     "Caption": "rich_text", "Hashtags": "rich_text", "Parts": "rich_text", "Length": "number", "Fix notes": "rich_text", "Slot": "rich_text", "Priority": "number",
     "Post link": "url", "Published at": "date", "Views": "number", "Reach": "number", "Likes": "number", "Shares": "number", "Saves": "number", "Kept %": "number",
     "Error": "rich_text", "Tries": "number", "Video": "rich_text", "Cover": "rich_text", "Project": "rich_text", "Container": "rich_text", "Instagram id": "rich_text",
-    "Facebook id": "rich_text", "Claim": "rich_text", "Claimed until": "date"
+    "Facebook id": "rich_text", "TikTok id": "rich_text", "TikTok link": "url", "YouTube id": "rich_text", "YouTube link": "url", "Claim": "rich_text", "Claimed until": "date"
   },
   "System": {
     "Name": "title", "Kind": ["Setting", "Alert", "Device", "Info"], "Text": "rich_text", "Level": ["ok", "info", "warn", "error"], "Link": "url", "Sent": "checkbox"
   },
   "defaults": {
-    "live": false, "paused": false, "approve": false, "asap": true, "facebook": true, "trial": false, "credit": true, "slots": ["12:00", "20:00"], "min_gap_minutes": 60, "catchup_hours": 3,
+    "live": false, "paused": false, "approve": false, "asap": true, "facebook": true, "tiktok": false, "youtube": false, "trial": false, "credit": true, "slots": ["12:00", "20:00"], "min_gap_minutes": 60, "catchup_hours": 3,
     "hashtags": "", "mode": "Best parts", "shortest": 45, "longest": 90, "clips": 3, "picture": "With the speaker", "hum": true, "nasheeds": "", "remind": true, "remind_at": "19:00", "tell_ready": true, "tell_posted": true
   }
 }

@@ -17,6 +17,7 @@ jobs:
       IG_USER_ID: '${{ secrets.IG_USER_ID }}'
       FB_PAGE_ID: '${{ secrets.FB_PAGE_ID }}'
       META_GRAPH_VERSION: '${{ vars.META_GRAPH_VERSION }}'
+      BUFFER_KEY: '${{ secrets.BUFFER_KEY }}'
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

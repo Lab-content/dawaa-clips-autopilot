@@ -4,7 +4,7 @@
 2. **Prepare** (GitHub). Downloads it, keeps the sound as it is, writes down every word with its time.
 3. **Edit** (Claude Code session). Reads all the words, chooses the parts, makes a new picture for the original sound in the repository's style, looks at pictures of them, delivers.
 4. **Render** (GitHub, one machine per clip). Full quality, sound levelled to -14 LUFS, technical checks.
-5. **Post** (GitHub). At the hours in Settings, only while *Live* is on. Instagram first, then the Facebook Page.
+5. **Post** (GitHub). At the hours in Settings, only while *Live* is on. Instagram first, then the Facebook Page, then TikTok and YouTube through Buffer. Each has its switch. A problem on one of them never touches the Instagram post: the clip shows the reason and a button to send it again.
 6. **Numbers** once a day.
 
 | Part | Job |

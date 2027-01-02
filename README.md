@@ -1,6 +1,6 @@
 # dawaa-clips-autopilot
 
-Links or files go in. Finished vertical clips with the **original sound** come out and are posted on Instagram and Facebook.
+Links or files go in. Finished vertical clips with the **original sound** come out and are posted on Instagram and Facebook, and on TikTok and YouTube if you want.
 
 | | |
 |---|---|
